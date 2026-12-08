@@ -499,7 +499,7 @@ def manifest_for(
     }
 
 
-def publish(target, venue: Mapping, manifest: Mapping, files: Mapping[str, Mapping[str, bytes]], log: Callable[[str], None] | None = None) -> dict:
+def publish(target, venue: Mapping, manifest: Mapping, files: Mapping[str, Mapping[str, bytes]], log: Callable[[str], None] | None = None, today: str | None = None) -> dict:
     """Write the day files, then the venue's manifest and the list of venues. Returns the merged manifest."""
     log = log or (lambda message: None)
     for model, by_day in files.items():
@@ -508,7 +508,7 @@ def publish(target, venue: Mapping, manifest: Mapping, files: Mapping[str, Mappi
             log(f"  {model} {day}: {len(data) / 1000:.0f} kB")
     path = f"{venue['id']}/manifest.json"
     old = target.get(path)
-    merged = merge_manifest(json.loads(old) if old else None, manifest)
+    merged = merge_manifest(json.loads(old) if old else None, manifest, today=today)
     target.put(path, json.dumps(merged, separators=(",", ":")).encode())
     old = target.get("index.json")
     listed = {key: value for key, value in merged["venue"].items() if key != "mask"}
@@ -579,7 +579,7 @@ def run(
     sources = (["NOAA electronic navigational charts (depths and coastline)"] if charted_water is not None else []) + (
         ["NOAA tidal current predictions"] if build_options.get("current_stations") else []
     )
-    return publish(target, venue, manifest_for(venue, grid, files, kinds, issued, mask, sources), files, log)
+    return publish(target, venue, manifest_for(venue, grid, files, kinds, issued, mask, sources), files, log, today=day_name(now))
 
 
 NOAA_CHARTS = "https://charts.noaa.gov/ENCs/{cell}.zip"
