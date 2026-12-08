@@ -8,6 +8,10 @@ them, correct them and put an uncertainty on the result.
 Background, data sources and the plan are in the project document
 "Hong Kong current model: research and plan".
 
+New here? [`docs/current-model-handoff.md`](../docs/current-model-handoff.md)
+summarises all the work so far, what is known about Hong Kong currents, the
+state of every pull request, and the open questions.
+
 ## The models
 
 Every model answers the same question, `velocity(lat, lon, time)`, so they
