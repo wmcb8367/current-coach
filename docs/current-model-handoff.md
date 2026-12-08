@@ -44,10 +44,14 @@ established. Errors are mean vector errors in knots (kn) unless stated.
 | #2 | `claude/hk-current-model` | merged 25 Nov | the model suite, rounds 1 to 3, live tuning, day-ahead, publish |
 | #3 | `claude/current-model-map` | merged 25 Nov | the app's Models tab |
 | #5 | `claude/project-thread-ytz0yc` | merged 26 Nov | round 4: sensors, drivers, `cc-*` variants, `wind-memory` published |
-| #4 | `claude/chart-depths` | **open** | readers for boats' sonar logs (`.sl2/.sl3`, GPX, NMEA) and S-57 charts (`sonarlog.py`, `soundings.py`, `charts.py`); merge before #7 and #8 |
-| #6 | `claude/project-thread-ytz0yc` | **open** | three more variants: `cc-tide-timing`, `cc-coastal-drift`, `cc-boat-windage` |
-| #7 | `claude/project-thread-i0p1hi` | **open, draft** | Miami venue and Biscayne Bay tide model (includes #4): `meters.py`, `rtofs.py`, `corrections.py`, Miami nightly entry |
-| #8 | `claude/project-thread-2oejn0` | **open** | Hong Kong depths from Admiralty chart 937 (includes #4): `model/data/hong-kong/admiralty-937-soundings.csv` |
+| #4 | `claude/chart-depths` | merged 8 Dec | readers for boats' sonar logs (`.sl2/.sl3`, GPX, NMEA) and S-57 charts (`sonarlog.py`, `soundings.py`, `charts.py`) |
+| #6 | `claude/project-thread-ytz0yc` | merged 8 Dec | three more variants: `cc-tide-timing`, `cc-coastal-drift`, `cc-boat-windage` |
+| #7 | `claude/project-thread-i0p1hi` | merged 8 Dec | Miami venue and Biscayne Bay tide model: `meters.py`, `rtofs.py`, `corrections.py`, Miami nightly entry |
+| #8 | `claude/project-thread-2oejn0` | merged 8 Dec | Hong Kong depths from Admiralty chart 937: `model/data/hong-kong/admiralty-937-soundings.csv` |
+| #9 | `claude/project-thread-1f8mqf` | merged 8 Dec | this handoff document, `AGENTS.md`, `CLAUDE.md` |
+
+Everything above is on `main`; no pull request is open. The Miami nightly
+entry (23:20 UTC) runs from `main` from now on.
 
 The backend that serves maps and validation is a separate private repo
 (`m2x-ecosystem`, portal route `app/api/current-models/[...path]`); see
@@ -253,7 +257,7 @@ live readings on the day bring it to ~0.16.
 
 ---
 
-## 7. Miami / Biscayne Bay (PR #7, draft)
+## 7. Miami / Biscayne Bay (PR #7)
 
 Second venue, mainly a test bench with real current meters (NOAA PORTS
 ADCPs on the Government Cut approach, 6-minute data since 2023/24). Findings
@@ -283,8 +287,8 @@ Miami entry at 23:20 UTC, ~1 hour on 4 cores.
    **early and late in the day on spring tides** to test the tide at all.
 3. Confirm or reject the **pile-up/return-flow** theory with more days
    (watch for light-wind days after several days of N/NE wind).
-4. Merge order for open work: #4, then #8 and #7; #6 is independent. Then
-   pass `--depth-logs` with the chart 937 file to the Hong Kong nightly build.
+4. All earlier pull requests are merged (8 Dec). Next: pass `--depth-logs`
+   with the chart 937 file to the Hong Kong nightly build.
 5. Live tuning is **not yet in the app or backend**: state is a small JSON
    per venue; the update is short enough to port to Swift.
 6. HKO ten-minute wind (Waglan Island) as live wind; run `record_latest` on a
