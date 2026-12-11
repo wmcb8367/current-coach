@@ -76,7 +76,7 @@ jobs:
             time_zone: America/New_York
             evening_cron: "20 23 * * *"
             options: >-
-              --dx 150 --chart-datum 0.572
+              --dx 150 --chart-datum 0.572 --closed 28.4092:-80.6330:200
               --charts US4FL2JG,US4FL2JH,US4FL2KG,US4FL2KH,US5FL6VF,US5FL6VG,US5FL6WE,US5FL6XE,US5FL6YE,US5PCVBB,US5PCVBC,US5PCVBD,US5PCVBE,US5PCVCB,US5PCVCC,US5PCVCD,US5PCVCE,US5PCVDB,US5PCVDC,US5PCVDD,US5PCVDE,US5PCVEB,US5PCVEC
     steps:
       # A scheduled run builds only the venue whose evening it is; a run by hand, the venue asked for (or all).

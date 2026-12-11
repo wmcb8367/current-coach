@@ -46,6 +46,8 @@ final class CurrentModelStore {
     private(set) var validation: CurrentValidationReport?
     private(set) var validationError: String?
     private(set) var isLoadingValidation = false
+    /// The venue whose scores are being fetched, while a request is out.
+    private var validationVenue: String?
     private(set) var downloading: Set<String> = []
     private(set) var failedDownloads: [String: String] = [:]
     /// Goes up each time a map arrives in memory, so views know to redraw.
@@ -86,7 +88,8 @@ final class CurrentModelStore {
 
     /// The scores for the chosen window and readings, if they have arrived.
     var scores: CurrentValidationReport.Scope? {
-        validation?.scope(window: window, readings: readings)
+        guard let validation, validation.venue == manifest?.venue.id else { return nil }
+        return validation.scope(window: window, readings: readings)
     }
 
     // MARK: - Loading
@@ -153,14 +156,25 @@ final class CurrentModelStore {
 
     /// Ask the server how each model matched the readings of the last day and week.
     func loadValidation(token: String?) async {
-        guard let token, let venue = manifest?.venue.id, !isLoadingValidation else { return }
+        guard let token, let venue = manifest?.venue.id, validationVenue != venue else { return }
+        // A request for another venue may still be out: this one supersedes it.
+        validationVenue = venue
         isLoadingValidation = true
-        defer { isLoadingValidation = false }
+        defer {
+            if validationVenue == venue {
+                validationVenue = nil
+                isLoadingValidation = false
+            }
+        }
         do {
             let data = try await api.currentModelData(path: "\(venue)/validation", token: token)
-            validation = try JSONDecoder().decode(CurrentValidationReport.self, from: data)
+            let report = try JSONDecoder().decode(CurrentValidationReport.self, from: data)
+            // The sailor may have switched venue while this was out; keep only the venue on screen.
+            guard manifest?.venue.id == venue else { return }
+            validation = report
             validationError = nil
         } catch {
+            guard manifest?.venue.id == venue else { return }
             validationError = (error as? APIError)?.errorDescription ?? error.localizedDescription
         }
     }
