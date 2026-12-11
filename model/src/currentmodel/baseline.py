@@ -38,7 +38,9 @@ class TidalStreamField:
         Number of nearest points blended at each query position.
     max_distance_m:
         Queries farther than this from every point are outside coverage and
-        return NaN.
+        return NaN. One number, or one per point (shape (P,)) where the
+        points are spaced unevenly, as on a model mesh: the nearest point's
+        own distance then applies.
     """
 
     lat: np.ndarray
@@ -47,7 +49,7 @@ class TidalStreamField:
     u: np.ndarray
     v: np.ndarray
     neighbours: int = 4
-    max_distance_m: float = 2_000.0
+    max_distance_m: float | np.ndarray = 2_000.0
 
     def __post_init__(self) -> None:
         self.lat = np.asarray(self.lat, dtype=float)
@@ -77,7 +79,8 @@ class TidalStreamField:
         # lands on a point from ignoring its neighbours entirely.
         weights = 1.0 / np.maximum(dist, 25.0) ** 2
         weights /= weights.sum(axis=1, keepdims=True)
-        covered = dist[:, 0] <= self.max_distance_m
+        reach = np.asarray(self.max_distance_m, dtype=float)
+        covered = dist[:, 0] <= (reach[idx[:, 0]] if reach.ndim else reach)
         return idx, weights, covered
 
     def velocity(self, lat, lon, time):

@@ -28,12 +28,12 @@ from __future__ import annotations
 import io
 import urllib.request
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Sequence
 
 import numpy as np
 from scipy import ndimage
 
-from .geo import to_latlon
+from .geo import to_latlon, to_xy
 from .physics import Grid
 
 TILE_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
@@ -165,6 +165,35 @@ def build_grid(
     nearest = ndimage.distance_transform_edt(~known, return_distances=False, return_indices=True)
     depth = np.maximum(depth[nearest[0], nearest[1]], shallowest_m)
     return Grid(lat, lon, x0, y0, dx, np.where(water, depth, 0.0))
+
+
+def with_closures(depth_source: Callable | None, closures: Sequence[tuple[float, float, float]]) -> Callable:
+    """``depth_source`` with water closed off within each (lat, lon, radius in metres) of ``closures``.
+
+    For gates the charts draw as open water: a navigation lock that is shut
+    except while a boat passes (Port Canaveral's lock between the port and the
+    Banana River), a flood barrier, a causeway's culvert. The returned
+    source's ``water`` says land there and defers to ``depth_source`` (or to
+    the tiles) everywhere else, which :func:`build_grid` reads as the coastline.
+    """
+    closures = [(float(a), float(b), float(r)) for a, b, r in closures]
+
+    def depths(lat, lon):
+        if depth_source is None:
+            return np.full(np.shape(lat), np.nan)
+        return depth_source(lat, lon)
+
+    def water(lat, lon):
+        lat, lon = np.asarray(lat, dtype=float), np.asarray(lon, dtype=float)
+        charted = getattr(depth_source, "water", None)
+        verdict = np.asarray(charted(lat, lon), dtype=float) if charted is not None else np.full(lat.shape, np.nan)
+        for c_lat, c_lon, radius in closures:
+            x, y = to_xy(lat, lon, c_lat, c_lon)
+            verdict = np.where(np.hypot(x, y) <= radius, 0.0, verdict)
+        return verdict
+
+    depths.water = water
+    return depths
 
 
 def open_diagonals(water: np.ndarray) -> np.ndarray:

@@ -68,3 +68,30 @@ def test_a_channel_meeting_only_at_corners_is_opened():
     labels, count = ndimage.label(opened)  # four-neighbour connection
     assert count == 1
     assert opened.sum() == 9
+
+
+def test_a_closed_gate_cuts_a_basin_off_from_the_sea(monkeypatch):
+    """A lock the chart draws as open water: closed, the basin behind it is no longer part of the sea."""
+    monkeypatch.setattr(venue, "elevation", _fake_tiles(soundings_in_fine_tiles=False))
+
+    def chart(lat, lon):
+        x, y = to_xy(lat, lon, LAT0, LON0)
+        return np.where(x > 3000.0, np.nan, 20.0)
+
+    def chart_water(lat, lon):
+        x, y = to_xy(lat, lon, LAT0, LON0)
+        canal = (np.abs(y) < 150.0) & (x > 2900.0) & (x < 4300.0)  # from the sea to the pond ashore
+        return np.where(canal | (np.hypot(x - 4500.0, y) < 300.0), 1.0, np.nan)
+
+    chart.water = chart_water
+    open_grid = venue.build_grid(LAT0, LON0, 12_000.0, 6_000.0, dx=100.0, depth_source=chart)
+    x, y = open_grid.centres_xy()
+    pond = np.hypot(x - 4500.0, y) < 200.0
+    assert open_grid.wet[pond].all()  # through the canal, the pond is sea
+
+    lock_lat, lock_lon = venue.to_latlon(3600.0, 0.0, LAT0, LON0)
+    shut = venue.with_closures(chart, [(lock_lat, lock_lon, 250.0)])
+    closed_grid = venue.build_grid(LAT0, LON0, 12_000.0, 6_000.0, dx=100.0, depth_source=shut)
+    assert not closed_grid.wet[pond].any()  # cut off at the lock, and dropped
+    assert closed_grid.wet[x < 2900.0].all()  # the sea is untouched
+    assert np.allclose(shut(*venue.to_latlon(-1000.0, 0.0, LAT0, LON0)), 20.0)

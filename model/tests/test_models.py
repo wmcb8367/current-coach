@@ -158,3 +158,21 @@ def test_wind_drift_can_use_the_mean_wind_of_the_last_hours():
     assert float(u_now) == pytest.approx(0.02 * 12.0)
     assert u_slow[0] == pytest.approx(0.02 * 9.0)  # the mean of hours 6 to 12
     assert np.isnan(u_slow[1])  # six hours back is before the record starts
+
+
+def test_coverage_can_follow_an_uneven_mesh():
+    """Fine points inshore, coarse ones offshore: each point covers twice its own spacing."""
+    from currentmodel.baseline import TidalStreamField
+    from currentmodel.geo import to_latlon
+
+    x = np.concatenate([np.arange(0.0, 1000.0, 100.0), np.arange(2000.0, 10001.0, 2000.0)])
+    lat, lon = to_latlon(x, np.zeros_like(x), 25.0, -80.0)
+    times = np.array([0.0, 3600.0])
+    u = np.ones((2, x.size))
+    reach = np.where(x < 1000.0, 200.0, 4000.0)
+    field = TidalStreamField(lat, lon, times, u, 0 * u, neighbours=2, max_distance_m=reach)
+    q_lat, q_lon = to_latlon(np.array([500.0, 7000.0, 30000.0]), np.zeros(3), 25.0, -80.0)
+    got, _ = field.velocity(q_lat, q_lon, 1800.0)
+    assert np.isfinite(got[:2]).all() and np.isnan(got[2])
+    one = TidalStreamField(lat, lon, times, u, 0 * u, neighbours=2, max_distance_m=200.0)
+    assert np.isnan(one.velocity(q_lat[1], q_lon[1], 1800.0)[0])  # one number for all leaves the coarse part empty

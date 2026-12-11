@@ -1,0 +1,404 @@
+{
+ "lat": 28.4,
+ "lon": -80.58,
+ "made": "2026-12-11T19:40:05Z",
+ "sensors": [
+  {
+   "catalogue": "glofas",
+   "id": "28.275,-80.875",
+   "name": "river at 28.28 N -80.87 E (mean 147 m3/s)",
+   "lat": 28.275002,
+   "lon": -80.87499,
+   "measures": [
+    "river"
+   ],
+   "distance_km": 32.042196425170424,
+   "history": true,
+   "extra": {
+    "mean_m3s": 146.54569892473117
+   }
+  },
+  {
+   "catalogue": "glofas",
+   "id": "28.825,-81.175",
+   "name": "river at 28.83 N -81.17 E (mean 307 m3/s)",
+   "lat": 28.825005,
+   "lon": -81.174995,
+   "measures": [
+    "river"
+   ],
+   "distance_km": 74.87790854141889,
+   "history": true,
+   "extra": {
+    "mean_m3s": 306.94301075268817
+   }
+  },
+  {
+   "catalogue": "glofas",
+   "id": "28.825,-81.325",
+   "name": "river at 28.83 N -81.32 E (mean 346 m3/s)",
+   "lat": 28.825005,
+   "lon": -81.32499,
+   "measures": [
+    "river"
+   ],
+   "distance_km": 86.72877500169204,
+   "history": true,
+   "extra": {
+    "mean_m3s": 345.70924731182794
+   }
+  },
+  {
+   "catalogue": "glofas",
+   "id": "27.875,-81.325",
+   "name": "river at 27.88 N -81.32 E (mean 118 m3/s)",
+   "lat": 27.875,
+   "lon": -81.32499,
+   "measures": [
+    "river"
+   ],
+   "distance_km": 93.50930992179156,
+   "history": true,
+   "extra": {
+    "mean_m3s": 117.50032258064515
+   }
+  },
+  {
+   "catalogue": "glofas",
+   "id": "29.075,-81.525",
+   "name": "river at 29.08 N -81.52 E (mean 425 m3/s)",
+   "lat": 29.075005,
+   "lon": -81.524994,
+   "measures": [
+    "river"
+   ],
+   "distance_km": 118.83778408381134,
+   "history": true,
+   "extra": {
+    "mean_m3s": 424.68924731182784
+   }
+  },
+  {
+   "catalogue": "coops",
+   "id": "8721604",
+   "name": "Trident Pier, Port Canaveral",
+   "lat": 28.4158,
+   "lon": -80.5931,
+   "measures": [
+    "sea_level"
+   ],
+   "distance_km": 2.1744475944627752,
+   "history": true,
+   "extra": {
+    "kind": "waterlevels"
+   }
+  },
+  {
+   "catalogue": "ioc",
+   "id": "tpfl",
+   "name": "Trident_Pier_FL",
+   "lat": 28.42,
+   "lon": -80.59,
+   "measures": [
+    "sea_level"
+   ],
+   "distance_km": 2.4294591533082905,
+   "history": true,
+   "extra": {
+    "country": "USA",
+    "sensor": null
+   }
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "trdf1",
+   "name": "8721604 - Trident Pier, FL",
+   "lat": 28.416,
+   "lon": -80.593,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 2.1867531734624865,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USL000TRDF1",
+   "name": "Trident Pier",
+   "lat": 28.42,
+   "lon": -80.58,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 2.2238985328917438,
+   "history": true,
+   "extra": {
+    "elevation_m": 10.0
+   }
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "41113",
+   "name": "Cape Canaveral Nearshore, FL (143)",
+   "lat": 28.4,
+   "lon": -80.533,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 4.597185521887642,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USW00012868",
+   "name": "Cape Kennedy Afs",
+   "lat": 28.4833,
+   "lon": -80.5667,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 9.353374951069958,
+   "history": true,
+   "extra": {
+    "elevation_m": 3.0
+   }
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USW00012867",
+   "name": "Cocoa Beach Patrick Afb",
+   "lat": 28.2333,
+   "lon": -80.6,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 18.639297689510595,
+   "history": true,
+   "extra": {
+    "elevation_m": 2.4
+   }
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USW00012898",
+   "name": "Titusville Space Ctr Exec Ap",
+   "lat": 28.5167,
+   "lon": -80.8,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 25.118393260968634,
+   "history": true,
+   "extra": {
+    "elevation_m": 10.7
+   }
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USW00012886",
+   "name": "Titusville Nasa Shuttle Fac",
+   "lat": 28.6167,
+   "lon": -80.6833,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 26.124632929733004,
+   "history": true,
+   "extra": {
+    "elevation_m": 3.0
+   }
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USW00092821",
+   "name": "Titusville 7 E",
+   "lat": 28.6158,
+   "lon": -80.6928,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 26.40616509981061,
+   "history": true,
+   "extra": {
+    "elevation_m": 0.9
+   }
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USC00085612",
+   "name": "Melbourne Wfo",
+   "lat": 28.1136,
+   "lon": -80.654,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 32.66058392938126,
+   "history": true,
+   "extra": {
+    "elevation_m": 10.7
+   }
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USW00012851",
+   "name": "Melbourne Nas",
+   "lat": 28.1,
+   "lon": -80.6333,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 33.764542565866776,
+   "history": true,
+   "extra": {
+    "elevation_m": 17.1
+   }
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USW00012838",
+   "name": "Melbourne Intl Ap",
+   "lat": 28.0997,
+   "lon": -80.6356,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 33.833033929165424,
+   "history": true,
+   "extra": {
+    "elevation_m": 6.7
+   }
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "41009",
+   "name": "CANAVERAL 20 NM East of Cape Canaveral, FL",
+   "lat": 28.508,
+   "lon": -80.185,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 40.440415940766734,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USW00012881",
+   "name": "Valkaria",
+   "lat": 27.95,
+   "lon": -80.5667,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 50.054696375314734,
+   "history": true,
+   "extra": {
+    "elevation_m": 9.1
+   }
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "sipf1",
+   "name": "Sebastian Inlet State Park North Jetty, FL",
+   "lat": 27.862,
+   "lon": -80.445,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 61.27005450809701,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "41068",
+   "name": "Fort Pierce, FL (FTP)",
+   "lat": 27.593,
+   "lon": -80.189,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 97.6009301712982,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "41114",
+   "name": "Fort Pierce, FL (134)",
+   "lat": 27.564,
+   "lon": -80.215,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 99.62897558366762,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "41069",
+   "name": "Ponce de Leon Inlet, FL (PNC)",
+   "lat": 29.289,
+   "lon": -80.803,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 101.21025904289826,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "41070",
+   "name": "Ponce de Leon Inlet Waves (PNCWAVE)",
+   "lat": 29.289,
+   "lon": -80.803,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 101.21025904289826,
+   "history": true,
+   "extra": {}
+  }
+ ],
+ "unreachable": {}
+}
