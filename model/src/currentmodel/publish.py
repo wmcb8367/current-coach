@@ -639,6 +639,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--max-depth", type=float, default=None,
                         help="cap the model's depths here (m): water deeper than this hardly matters to the venue and slows the run")
     parser.add_argument("--manning", type=float, default=None, help="bottom roughness of the venue physics model (Manning n; default 0.025)")
+    parser.add_argument("--closed", default=None,
+                        help="water to close off, such as a lock the charts draw open, as lat:lon:radius_m, comma separated (28.4092:-80.6335:120)")
     parser.add_argument("--current-stations", default=None,
                         help="NOAA current prediction stations to correct the physics to, as ID:lat:lon, comma separated (MIH0901:25.764:-80.134)")
     args = parser.parse_args(argv)
@@ -662,6 +664,12 @@ def main(argv: list[str] | None = None) -> None:
 
             extra["charted_water"] = chart_depth_source(read_charts(paths), None, args.chart_datum, cell_m=min(args.dx, 50.0)).water
         extra["refine_depths"] = lambda base: depth_refiner(base, paths, args.chart_datum, args.max_depth, min(args.dx, 50.0), print)
+    if args.closed:
+        from .venue import with_closures
+
+        closures = [tuple(float(part) for part in item.strip().split(":")) for item in args.closed.split(",") if item.strip()]
+        refine = extra.get("refine_depths")
+        extra["refine_depths"] = lambda base: with_closures(refine(base) if refine else base, closures)
     if args.manning is not None:
         extra["manning"] = args.manning
     if args.current_stations:

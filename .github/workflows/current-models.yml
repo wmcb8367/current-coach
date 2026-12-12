@@ -7,11 +7,15 @@ name: Publish current model maps
 on:
   schedule:
     - cron: "20 10 * * *" # 18:20 in Hong Kong
-    - cron: "20 23 * * *" # 18:20 in Miami (EST; 19:20 in summer)
+    - cron: "20 23 * * *" # 18:20 in Miami and Cape Canaveral (EST; 19:20 in summer)
   workflow_dispatch:
     inputs:
       days:
         description: "Past UTC days to build, comma separated (YYYY-MM-DD). Empty for the evening's run."
+        required: false
+        default: ""
+      venue:
+        description: "Build only this venue (hong-kong, miami, cape-canaveral). Empty for all."
         required: false
         default: ""
 
@@ -56,12 +60,34 @@ jobs:
               --dx 100 --max-depth 40 --manning 0.035 --chart-datum 0.342
               --current-stations MIH0802:25.760429:-80.126877,MIH0804:25.7646:-80.137428,MIH0807:25.764971:-80.151131,MIH0808:25.77335:-80.156921,MIH0814:25.77038:-80.187477,MIH0901:25.76405:-80.13394
               --charts US4FL2AI,US4FL2AJ,US4FL2BI,US4FL2BJ,US5FL5LM,US5FL5LN,US5FL5MM,US5FL5MN,US5FL5MO,US5MIABA,US5MIABB,US5MIABC,US5MIABD,US5MIACB,US5MIACC,US5MIACD,US5MIADB,US5MIADC,US5MIADD
+          # Cape Canaveral: the Atlantic south of the Port Canaveral inlet, where the
+          # Port Canaveral Yacht Club sets its ocean courses, the port itself, and the
+          # Banana River off Merritt Island (Indian River Yacht Club's dinghy racing),
+          # on 150 m cells with free NOAA chart depths and coastline. No NOAA current
+          # station lies in the box, so nothing to correct the physics to. To move the
+          # area, change lat/lon (the box's centre) and width_km/height_km, and pick the
+          # chart cells that cover it (see model/data/cape-canaveral/README.md).
+          - id: cape-canaveral
+            name: Cape Canaveral
+            lat: "28.38"
+            lon: "-80.60"
+            width_km: "31"
+            height_km: "32"
+            time_zone: America/New_York
+            evening_cron: "20 23 * * *"
+            options: >-
+              --dx 150 --chart-datum 0.572 --closed 28.4092:-80.6330:200
+              --charts US4FL2JG,US4FL2JH,US4FL2KG,US4FL2KH,US5FL6VF,US5FL6VG,US5FL6WE,US5FL6XE,US5FL6YE,US5PCVBB,US5PCVBC,US5PCVBD,US5PCVBE,US5PCVCB,US5PCVCC,US5PCVCD,US5PCVCE,US5PCVDB,US5PCVDC,US5PCVDD,US5PCVDE,US5PCVEB,US5PCVEC
     steps:
-      # A scheduled run builds only the venue whose evening it is.
+      # A scheduled run builds only the venue whose evening it is; a run by hand, the venue asked for (or all).
       - name: Is it this venue's evening
         id: due
+        env:
+          ONLY: ${{ inputs.venue }}
         run: |
           if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ github.event.schedule }}" != "${{ matrix.venue.evening_cron }}" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          elif [ -n "$ONLY" ] && [ "$ONLY" != "${{ matrix.venue.id }}" ]; then
             echo "run=false" >> "$GITHUB_OUTPUT"
           else
             echo "run=true" >> "$GITHUB_OUTPUT"

@@ -312,6 +312,64 @@ at a quarter of the official strength with real depths, so the cause is not
 the depths there. The likely one is the harbour behind it: GEBCO has the Lei
 Yue Mun gap as land, which shuts the harbour's tide out of the channel.
 
+### Seventh round: Cape Canaveral, a third venue
+
+Added 11 December 2026 as a third venue (details, chart cells and how to move
+the box: [`data/cape-canaveral/README.md`](data/cape-canaveral/README.md)).
+The box (28.24 to 28.52 N, -80.76 to -80.44 E, 150 m cells) holds the
+Atlantic south of the Port Canaveral inlet, where Port Canaveral Yacht Club
+sets its ocean courses, the port, and the Banana River off Merritt Island.
+Depths and coastline come from 23 free NOAA charts (MSL 0.572 m above MLLW
+at Trident Pier).
+
+**No current meter.** The sensor search found 25 open sensors (one tide
+gauge, nine wind stations including two buoys, rain, rivers) but no current
+meter, no buoy that reports current, and no NOAA tidal current prediction
+station on this stretch of coast. So currents could only be compared with
+NOAA's global model, and the tide checked against the Trident Pier gauge.
+
+**Tide at Trident Pier**, 7 to 9 December 2026, 10-minute values:
+
+| Model | Against | Range ratio | Correlation | RMS | Timing |
+|---|---|---|---|---|---|
+| `venue-tide` | NOAA prediction | 1.10 | 0.991 | 0.05 m | 10 min early |
+| `venue-weather` | NOAA prediction | 1.10 | 0.992 | 0.05 m | 10 min early |
+| `venue-tide` | measured | 0.90 | 0.958 | 0.11 m | 20 min early |
+| `venue-weather` | measured | 0.90 | 0.981 | 0.07 m | 10 min early |
+
+The weather-driven level halves the tide-only model's miss against the
+gauge, which is the point of the weather model.
+
+**Two faults found and fixed.**
+
+1. The charts draw Canaveral Lock (between the port and the Banana River)
+   as open water. In the first run the tide poured through it at 3.6 kn and
+   the port's west basin ran 0.8 kn rms. Real lagoons here are almost
+   tideless and the lock is shut unless a boat is passing. New
+   `venue.with_closures` (CLI `--closed lat:lon:radius_m`) closes water the
+   charts leave open; with the lock shut the port's inner basin runs 0.1 kn
+   at most, filling and emptying through the entrance. The Banana River
+   still has about 0.1 m of tide, brought in at the box's north and south
+   edges by the global model's levels. NOAA's global model has the same
+   leak (4.7 kn in the lock), and its map is published as it is.
+2. NOAA's global model showed holes offshore: its mesh is about 100 m along
+   the coast and about 1 km offshore, and points were only answered within
+   twice the median node spacing, which the fine coastal nodes set. Each
+   node now reaches twice its own spacing (`TidalStreamField` takes one
+   reach per point). This also changes the global map at the other venues
+   where the mesh coarsens offshore, by filling gaps only.
+
+**Currents.** Over 7 to 9 December the tide alone moves 0.05 kn rms off
+Cocoa Beach; the weather model 0.15 kn, close to the global model's 0.17
+(vector difference 0.06 kn). The strongest water in the box is the flow
+round the Cape's point and over the shoals to its east (0.5 to 0.8 kn on a
+breezy day). The publish code built the day-ahead maps for 9 and 10
+December end to end, each from forecasts issued the evening before (about
+12 minutes on four cores).
+
+Figure (shared with the owner, not committed):
+`current-model/cape-canaveral-2026-12-11.png`.
+
 ### Sixth round: Biscayne Bay tides
 
 Willie sails inside Biscayne Bay, where no current meter reports, so the bay

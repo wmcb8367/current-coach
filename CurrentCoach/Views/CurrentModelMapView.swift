@@ -293,6 +293,9 @@ struct CurrentModelMapView: View {
                 }
                 .buttonStyle(.plain)
                 Spacer(minLength: 0)
+                if models.venues.count > 1 {
+                    venueMenu
+                }
             }
             if let probe {
                 probeCard(probe)
@@ -307,6 +310,52 @@ struct CurrentModelMapView: View {
             }
         }
         .padding(10)
+    }
+
+    /// Where the map is: shown only once the server publishes more than one venue.
+    private var venueMenu: some View {
+        Menu {
+            ForEach(models.venues, id: \.id) { venue in
+                Button {
+                    probe = nil
+                    Task {
+                        await models.refresh(token: auth.token, venueID: venue.id)
+                        await models.loadValidation(token: auth.token)
+                    }
+                } label: {
+                    if venue.id == models.venue?.id {
+                        Label(venue.name, systemImage: "checkmark")
+                    } else {
+                        Text(venue.name)
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "mappin.and.ellipse")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(NT.accentTeal)
+                Text(models.venue?.name ?? "Venue")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(NT.textPrimary)
+                    .lineLimit(1)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(NT.textDim)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(NT.bgPrimary.opacity(0.88))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(NT.borderStrong, lineWidth: 1)
+            )
+        }
+        .accessibilityLabel("Venue: \(models.venue?.name ?? "none")")
+        .accessibilityHint("Switches the map to another venue")
     }
 
     private var modelChip: some View {

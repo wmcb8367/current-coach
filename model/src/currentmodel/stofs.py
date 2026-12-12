@@ -465,8 +465,11 @@ def currents(
     u = CubicSpline(series.times, u, axis=0)(times)
     v = CubicSpline(series.times, v, axis=0)(times)
     x, y = to_xy(node_lat, node_lon, lat, lon)
-    spacing = float(np.median(cKDTree(np.column_stack([x, y])).query(np.column_stack([x, y]), k=2)[0][:, 1]))
-    return TidalStreamField(node_lat, node_lon, times, u, v, neighbours=3, max_distance_m=2.0 * spacing)
+    # The mesh is fine along the coast and coarse offshore; one median spacing for
+    # the whole venue would leave holes between the coarse nodes. Each node
+    # reaches twice its own spacing (the mean distance to its three nearest).
+    gaps = cKDTree(np.column_stack([x, y])).query(np.column_stack([x, y]), k=min(4, x.size))[0][:, 1:]
+    return TidalStreamField(node_lat, node_lon, times, u, v, neighbours=3, max_distance_m=2.0 * gaps.mean(axis=1))
 
 
 @dataclass

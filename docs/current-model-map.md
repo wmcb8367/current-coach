@@ -53,6 +53,10 @@ before the day began.
 Everything under `CurrentModels/` uses Foundation only and is covered by
 `CurrentCoachTests/CurrentModelTests.swift`.
 
+When the server publishes more than one venue (Hong Kong, Miami, Cape
+Canaveral), a venue menu sits at the top right of the map; the choice is
+remembered on the phone.
+
 The map zooms by pinch, and by the plus and minus buttons at its lower right, which halve or double the view; the third button brings the whole venue back.
 
 No streak crosses the coastline the manifest carries. The streaks follow the current carried up to that coastline; one that meets the land runs along the shore, and one with nowhere to go fades out where it is. The published maps do their part as well: close to land the publisher takes out the part of every model's current that crosses the shore.

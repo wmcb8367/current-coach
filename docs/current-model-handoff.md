@@ -50,7 +50,9 @@ established. Errors are mean vector errors in knots (kn) unless stated.
 | #8 | `claude/project-thread-2oejn0` | merged 8 Dec | Hong Kong depths from Admiralty chart 937: `model/data/hong-kong/admiralty-937-soundings.csv` |
 | #9 | `claude/project-thread-1f8mqf` | merged 8 Dec | this handoff document, `AGENTS.md`, `CLAUDE.md` |
 
-Everything above is on `main`; no pull request is open. The Miami nightly
+Everything above is on `main`. Cape Canaveral (third venue, 11 Dec 2026)
+is in a pull request from branch `claude/project-thread-awzvqb`; see
+section 7b. The Miami nightly
 entry (23:20 UTC) runs from `main` from now on.
 
 The backend that serves maps and validation is a separate private repo
@@ -70,7 +72,8 @@ The backend that serves maps and validation is a separate private repo
 
 ## 2. What the owner wants
 
-- **Anywhere in the world.** Hong Kong is the first venue, Miami the second.
+- **Anywhere in the world.** Hong Kong is the first venue, Miami the second,
+  Cape Canaveral the third.
   Every model must build for any box from open data.
 - **Several selectable models**, each including different factors (tide,
   wind, rain, depths/physics), and several **named proprietary variants**
@@ -279,6 +282,19 @@ coastline and `venue.open_diagonals` reopens corner-only channels. Nightly
 Miami entry at 23:20 UTC, ~1 hour on 4 cores.
 
 ---
+
+## 7b. Cape Canaveral (third venue, 11 Dec 2026)
+
+Box 28.24 to 28.52 N, -80.76 to -80.44 E (Atlantic south of the Port
+Canaveral inlet where Port Canaveral Yacht Club races, the port, and the
+Banana River), 150 m cells, 23 free NOAA charts, nightly at 23:20 UTC with
+Miami. Settings, chart cells, sensors and how to move the box:
+`model/data/cape-canaveral/README.md`; scores in `model/README.md`
+("Seventh round"). **No current meter or NOAA current prediction exists
+here**, so the current maps are unscored until readings come in; the tide at
+Trident Pier is within 10% in range and about 10 minutes of the gauge
+(correlation 0.98 with the weather model). Canaveral Lock is closed in the
+model (`--closed`), since the charts draw it open.
 
 ## 8. Open questions and suggested next steps
 
