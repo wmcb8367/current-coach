@@ -23,7 +23,8 @@ established. Errors are mean vector errors in knots (kn) unless stated.
 | `model/` | Python package `currentmodel`: every current model, data readers, scoring, live tuning, day-ahead builds, publishing. `cd model && pip install -e ".[dev,data]" && pytest` (tests need no network). |
 | `model/README.md` | Full method and results, newest round first after the reference sections. |
 | `model/src/currentmodel/physics.py` | Depth-averaged shallow-water solver on a regular grid (tide at open edges, wind, rivers, friction, Coriolis, advection). Passes 7 textbook cases. |
-| `venue.py`, `depths.py`, `shore.py` | Grid and coastline (AWS terrain tiles), depths (GEBCO 2026 via its download API), removing across-shore flow within 600 m of land in published maps. |
+| `venue.py`, `depths.py`, `shore.py` | Grid and coastline (AWS terrain tiles), depths (GEBCO 2026 via its download API), removing across-shore flow within 600 m of land in published maps. Breakwaters and small islands from the charts are closed cell by cell (`close_barriers`). |
+| `bluetopo.py` | NOAA BlueTopo survey depths (US waters, 2 to 16 m tiles on AWS), read without GDAL; CLI `--bluetopo MSL_ABOVE_NAVD88`. |
 | `stofs.py`, `fields.py` | NOAA STOFS-2D-Global reader (global currents and levels, AWS bucket `noaa-gestofs-pds`); gridded fields, Flather open edges (`edge_flow`), harmonic fields. |
 | `wind.py`, `waves.py` | GFS, ECMWF IFS/AIFS open data, Open-Meteo (incl. past runs), multi-model mean (`forecast_wind`); GFS-Wave. |
 | `models.py`, `baseline.py` | Common `velocity(lat, lon, time)` interface, `Blend`, `Subtidal`, `WindDrift`; official Hong Kong tidal streams (`load_hk_tidal_streams`). |
@@ -33,7 +34,7 @@ established. Errors are mean vector errors in knots (kn) unless stated.
 | `variants.py` | Named Current Coach proprietary variants (`cc-*`), each carrying one idea, scored side by side. |
 | `correction.py`, `scoring.py` | Gaussian-process drift correction (too free for few days, see 4.5), `ModelSuite.score` on held-out days. |
 | `publish.py` | Packs maps per model per UTC day for the app and uploads to the portal. |
-| `.github/workflows/current-models.yml` | Nightly publish, Hong Kong, 10:20 UTC (18:20 HK). Needs secret `CURRENT_MODELS_UPLOAD_TOKEN`. |
+| `.github/workflows/current-models.yml` | Nightly publish: Hong Kong 10:20 UTC, Miami and Cape Canaveral 23:20 UTC, Long Beach 02:20 UTC (18:20 local each). Needs secret `CURRENT_MODELS_UPLOAD_TOKEN`. |
 | `CurrentCoach/CurrentModels/`, `docs/current-model-map.md` | The app's **Models** tab (windy-style current map, model selector, 24 h / 7 day validation), gated per account by the server. |
 
 ### Pull requests (state on 8 Dec 2026)
@@ -73,7 +74,7 @@ The backend that serves maps and validation is a separate private repo
 ## 2. What the owner wants
 
 - **Anywhere in the world.** Hong Kong is the first venue, Miami the second,
-  Cape Canaveral the third.
+  Cape Canaveral the third, Long Beach the fourth.
   Every model must build for any box from open data.
 - **Several selectable models**, each including different factors (tide,
   wind, rain, depths/physics), and several **named proprietary variants**
@@ -295,6 +296,20 @@ here**, so the current maps are unscored until readings come in; the tide at
 Trident Pier is within 10% in range and about 10 minutes of the gauge
 (correlation 0.98 with the weather model). Canaveral Lock is closed in the
 model (`--closed`), since the charts draw it open.
+
+## 7c. Long Beach (fourth venue, 15 Dec 2026)
+
+Box 33.62 to 33.79 N, -118.31 to -118.05 E (San Pedro Bay inside and outside
+the breakwaters, the 2028 Olympic sailing waters, both gates and Alamitos
+Bay), 100 m cells, depths from NOAA BlueTopo over 14 NOAA charts, nightly at
+02:20 UTC. Breakwaters and the THUMS islands are solid (owner's request).
+Settings, the depth-source comparison and sensors:
+`model/data/long-beach/README.md`; scores in `model/README.md` ("Eighth
+round"). Water level within 4 to 5 cm of both gauges with no timing error;
+the tidal current is tiny (0.03 to 0.07 kn in the bay, under 0.2 kn at
+Queens Gate), and **no current meter publishes here**, so wind- and
+ocean-driven currents are unscored until readings come in (or HF radar
+hosts are allowed).
 
 ## 8. Open questions and suggested next steps
 

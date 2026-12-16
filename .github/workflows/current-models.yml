@@ -8,6 +8,7 @@ on:
   schedule:
     - cron: "20 10 * * *" # 18:20 in Hong Kong
     - cron: "20 23 * * *" # 18:20 in Miami and Cape Canaveral (EST; 19:20 in summer)
+    - cron: "20 2 * * *" # 18:20 in Long Beach (PST; 19:20 in summer)
   workflow_dispatch:
     inputs:
       days:
@@ -15,7 +16,7 @@ on:
         required: false
         default: ""
       venue:
-        description: "Build only this venue (hong-kong, miami, cape-canaveral). Empty for all."
+        description: "Build only this venue (hong-kong, miami, cape-canaveral, long-beach). Empty for all."
         required: false
         default: ""
 
@@ -78,6 +79,25 @@ jobs:
             options: >-
               --dx 150 --chart-datum 0.572 --closed 28.4092:-80.6330:200
               --charts US4FL2JG,US4FL2JH,US4FL2KG,US4FL2KH,US5FL6VF,US5FL6VG,US5FL6WE,US5FL6XE,US5FL6YE,US5PCVBB,US5PCVBC,US5PCVBD,US5PCVBE,US5PCVCB,US5PCVCC,US5PCVCD,US5PCVCE,US5PCVDB,US5PCVDC,US5PCVDD,US5PCVDE,US5PCVEB,US5PCVEC
+          # Long Beach, California: San Pedro Bay inside and outside the Long Beach, Middle
+          # and San Pedro breakwaters (the 2028 Olympic sailing waters), Alamitos Bay and
+          # the harbour entrances, on 100 m cells. Depths from NOAA BlueTopo (the surveys
+          # themselves, 2 to 4 m grids, mostly 2013 to 2026) over the charts; the charts give
+          # the coastline, and their breakwaters and small islands (the THUMS oil islands)
+          # are closed cell by cell so no water passes through them. --bluetopo is mean sea
+          # level above NAVD 88 at Los Angeles (9410660), --chart-datum above MLLW. Deep water
+          # beyond the shelf is capped at 60 m. See model/data/long-beach/README.md.
+          - id: long-beach
+            name: Long Beach
+            lat: "33.705"
+            lon: "-118.18"
+            width_km: "24"
+            height_km: "19"
+            time_zone: America/Los_Angeles
+            evening_cron: "20 2 * * *"
+            options: >-
+              --dx 100 --max-depth 60 --chart-datum 0.861 --bluetopo 0.799 --walls
+              --charts US5LGBBC,US5LGBBD,US5LGBBE,US5LGBBF,US5LGBCC,US5LGBCD,US5LGBCE,US5LGBCF,US5LGBDC,US5LGBDD,US5LGBDE,US5LGBDF,US4CA1FT,US4CA1FU
     steps:
       # A scheduled run builds only the venue whose evening it is; a run by hand, the venue asked for (or all).
       - name: Is it this venue's evening

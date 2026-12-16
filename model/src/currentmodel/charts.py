@@ -54,8 +54,17 @@ from .soundings import MOST_CELLS, Soundings, depth_source_from_soundings
 FIELD_END, UNIT_END = 0x1E, 0x1F
 ISOLATED_NODE, CONNECTED_NODE, EDGE = 110, 120, 130
 DEPTH_AREA, DEPTH_CONTOUR, DREDGED_AREA, SOUNDING, COVERAGE = 42, 43, 46, 129, 302
+LAND_AREA, SHORELINE_CONSTRUCTION = 71, 122
 DEPTH_FROM, DEPTH_TO, CONTOUR_DEPTH, COVERAGE_KIND = 87, 88, 174, 18
+CONSTRUCTION_KIND, WATER_LEVEL = 60, 187
 METRES = 1
+# Shoreline constructions that stand between two bodies of water and stop the
+# flow: breakwater, groyne, mole, training wall. Piers stand on piles and let
+# water through; seawalls and wharves line a shore that is already the coast.
+WALLS = {"1", "2", "3", "7"}
+# Walls the sea covers all the time (3) or that float (7) do not stop the flow.
+UNDERWATER = {"3", "7"}
+ISLAND_ACROSS_M = 3000.0  # land areas smaller than this across are islands the model must keep
 
 
 @dataclass
@@ -69,6 +78,8 @@ class Chart:
     contours: list[tuple[float, np.ndarray, np.ndarray]] = field(default_factory=list)  # depth, latitudes, longitudes
     areas: list[tuple[float, float, np.ndarray]] = field(default_factory=list)  # shallowest, deepest, boundary
     coverage: list[np.ndarray] = field(default_factory=list)  # boundaries of what the chart covers
+    walls: list[np.ndarray] = field(default_factory=list)  # breakwaters, moles, training walls: straight pieces
+    land: list[np.ndarray] = field(default_factory=list)  # boundaries of land areas
 
     # A boundary is an array of straight pieces, one per row: lat, lon, lat, lon.
 
@@ -168,7 +179,7 @@ def read_chart(source: str | Path | bytes, name: str | None = None) -> Chart:
                 sounded[number if record == CONNECTED_NODE else -number] = np.column_stack([found[:, 0] / xy_factor, found[:, 1] / xy_factor, found[:, 2] / depth_factor])
         elif "FRID" in tags:
             what = struct.unpack_from("<H", tags["FRID"], 7)[0]
-            if what in (DEPTH_AREA, DEPTH_CONTOUR, DREDGED_AREA, SOUNDING, COVERAGE):
+            if what in (DEPTH_AREA, DEPTH_CONTOUR, DREDGED_AREA, SOUNDING, COVERAGE, LAND_AREA, SHORELINE_CONSTRUCTION):
                 pointers = [p for tag, body in fields if tag == "FSPT" for p in _pointers(body, 8)]
                 features.append((what, _attributes(tags.get("ATTF", b"")), pointers))
     if units != METRES:
@@ -211,6 +222,15 @@ def read_chart(source: str | Path | bytes, name: str | None = None) -> Chart:
             edge = boundary(pointers)
             if len(edge):
                 chart.coverage.append(edge)
+        elif what == SHORELINE_CONSTRUCTION:
+            if attributes.get(CONSTRUCTION_KIND) in WALLS and attributes.get(WATER_LEVEL) not in UNDERWATER:
+                edge = boundary(pointers)
+                if len(edge):
+                    chart.walls.append(edge)
+        elif what == LAND_AREA:
+            edge = boundary(pointers)
+            if len(edge):
+                chart.land.append(edge)
     if spots:
         every = np.concatenate(spots)
         chart.soundings = Soundings(every[:, 0], every[:, 1], every[:, 2])
@@ -284,6 +304,53 @@ def _fill(target: np.ndarray, boundary: np.ndarray, value, free: np.ndarray | No
     target[r0:r1, c0:c1][mask] = value
 
 
+def _trace(target: np.ndarray, pieces: np.ndarray, frame) -> None:
+    """Set every cell a set of straight pieces (rows of lat, lon, lat, lon) passes through.
+
+    Points are taken a quarter of a cell apart, so the cells marked touch at
+    least at a corner all along: the solver passes water only across cell
+    faces, so nothing crosses such a line.
+    """
+    if len(pieces) == 0:
+        return
+    lat0, lon0, x0, y0, cell = frame
+    x_a, y_a = to_xy(pieces[:, 0], pieces[:, 1], lat0, lon0)
+    x_b, y_b = to_xy(pieces[:, 2], pieces[:, 3], lat0, lon0)
+    count = np.ceil(np.hypot(x_b - x_a, y_b - y_a) / (0.25 * cell)).astype(int) + 1
+    piece = np.repeat(np.arange(len(count)), count)
+    share = (np.arange(piece.size) - np.repeat(np.cumsum(count) - count, count)) / np.maximum(count[piece] - 1, 1)
+    x = x_a[piece] + share * (x_b - x_a)[piece]
+    y = y_a[piece] + share * (y_b - y_a)[piece]
+    row, column = np.rint((y - y0) / cell).astype(int), np.rint((x - x0) / cell).astype(int)
+    rows, columns = target.shape
+    keep = (row >= 0) & (row < rows) & (column >= 0) & (column < columns)
+    target[row[keep], column[keep]] = True
+
+
+def _islands(chart: Chart, across_m: float = ISLAND_ACROSS_M) -> list[np.ndarray]:
+    """The chart's land areas small enough to be islands, leaving out pieces of the mainland cut off by the chart's edge."""
+    if chart.coverage:
+        every = np.concatenate(chart.coverage)
+        south, north = every[:, [0, 2]].min(), every[:, [0, 2]].max()
+        west, east = every[:, [1, 3]].min(), every[:, [1, 3]].max()
+    else:
+        south = north = west = east = np.nan
+    found = []
+    for edge in chart.land:
+        lats, lons = edge[:, [0, 2]], edge[:, [1, 3]]
+        x, y = to_xy(lats, lons, float(lats.mean()), float(lons.mean()))
+        if max(np.ptp(x), np.ptp(y)) > across_m:
+            continue
+        near = 1e-4  # about 10 m: land drawn up to the chart's edge goes on beyond it
+        if np.isfinite(south) and (
+            np.any(np.abs(lats - south) < near) or np.any(np.abs(lats - north) < near)
+            or np.any(np.abs(lons - west) < near) or np.any(np.abs(lons - east) < near)
+        ):
+            continue
+        found.append(edge)
+    return found
+
+
 def _along(lat: np.ndarray, lon: np.ndarray, spacing_m: float) -> tuple[np.ndarray, np.ndarray]:
     """Points every ``spacing_m`` along a line, so a long straight contour is not just its two ends."""
     if len(lat) < 2:
@@ -303,12 +370,18 @@ def chart_depth_source(
     cell_m: float = 50.0,
     reach_m: float = 1000.0,
     shallowest_m: float = 1.0,
+    walls: bool = False,
 ) -> Callable:
     """A ``depth_source`` from charts, laid over ``base`` (GEBCO, usually).
 
     ``mean_sea_level_above_datum_m`` is added to every chart depth to make
     it a depth below mean sea level; see the top of this module. ``cell_m``
-    should be about the venue's cell size or a little finer.
+    should be about the venue's cell size or a little finer. With ``walls``
+    the source also has ``barriers``: the breakwaters, moles and small
+    islands, which :func:`~currentmodel.venue.build_grid` then closes cell
+    by cell. It is a choice per venue because a wall fills a whole cell and
+    so narrows the channels beside it (Government Cut, at Miami, loses a
+    cell of its width at 100 m).
     """
     charts = sorted([charts] if isinstance(charts, Chart) else list(charts), key=lambda c: c.scale or 10**9)
     if not charts:
@@ -334,8 +407,23 @@ def chart_depth_source(
     low, high = np.full((rows, columns), np.nan), np.full((rows, columns), np.nan)
     taken = np.zeros((rows, columns), dtype=bool)  # already covered by a more detailed chart
     points = []
+    wall_pieces, islands = [], []  # straight pieces and boundaries, each from the most detailed chart where it lies
+
+    def unclaimed(pieces: np.ndarray, free: np.ndarray) -> np.ndarray:
+        row, column, on_grid = cell_of(0.5 * (pieces[:, 0] + pieces[:, 2]), 0.5 * (pieces[:, 1] + pieces[:, 3]))
+        keep = on_grid.copy()
+        keep[on_grid] = free[row[on_grid], column[on_grid]]
+        return pieces[keep]
+
     for chart in charts:
         free = ~taken
+        for pieces in chart.walls:
+            pieces = unclaimed(pieces, free)
+            if len(pieces):
+                wall_pieces.append(pieces)
+        for edge in _islands(chart):
+            if len(unclaimed(edge, free)) == len(edge):
+                islands.append(edge)
         lines = [(depth, *_along(lat, lon, cell)) for depth, lat, lon in chart.contours]
         lats = [chart.soundings.lat] + [lat for _, lat, _ in lines]
         lons = [chart.soundings.lon] + [lon for _, _, lon in lines]
@@ -380,6 +468,26 @@ def chart_depth_source(
         out[on_grid] = np.where(covered_any[r, c], verdict, np.nan)
         return out
 
+    def barriers(lat0_: float, lon0_: float, x0_: float, y0_: float, cell_: float, rows_: int, columns_: int) -> np.ndarray:
+        """The cells of a venue grid that breakwaters, moles and islands fill, True where flow must stop.
+
+        The grid's cell centres are at ``x0_ + cell_ * column`` east and
+        ``y0_ + cell_ * row`` north of (``lat0_``, ``lon0_``), as in
+        :func:`~currentmodel.venue.build_grid`. A breakwater is a few tens of
+        metres wide, far narrower than a cell, so sampling the charts at cell
+        centres misses it and the model would let the sea pass straight
+        through; here every cell it crosses is closed.
+        """
+        mask = np.zeros((int(rows_), int(columns_)), dtype=bool)
+        grid_frame = (lat0_, lon0_, x0_, y0_, cell_)
+        for pieces in wall_pieces + islands:
+            _trace(mask, pieces, grid_frame)
+        for edge in islands:
+            _fill(mask, edge, True, None, grid_frame)
+        return mask
+
+    barriers.walls, barriers.islands = wall_pieces, islands
+
     def limits(at_lat, at_lon):
         at_lat, at_lon = np.asarray(at_lat, dtype=float), np.asarray(at_lon, dtype=float)
         row, column, on_grid = cell_of(at_lat, at_lon)
@@ -400,7 +508,11 @@ def chart_depth_source(
             return np.where(np.isnan(under), np.nan, np.maximum(under, shallowest_m))
 
         source.water = water
+        if walls:
+            source.barriers = barriers
         return source
     source = depth_source_from_soundings(found, base, cell_m=cell, reach_m=reach_m, limits=limits, shallowest_m=shallowest_m)
     source.water = water
+    if walls:
+        source.barriers = barriers
     return source

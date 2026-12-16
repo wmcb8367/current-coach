@@ -246,3 +246,67 @@ def test_charts_say_where_water_and_land_are():
     lon = np.array([LON, LON, LON])
     lagoon, land, beyond = source.water(lat, lon)
     assert lagoon == 1.0 and land == 0.0 and np.isnan(beyond)
+
+
+def walled_harbour_chart() -> bytes:
+    """1:12,000. Open water 10 to 20 m deep with a breakwater, a pier and a small island in it.
+
+    The breakwater runs east-west 550 m north of the middle, from the west
+    edge to 450 m east of the middle, leaving a gap to the east edge; the
+    pier, on piles, runs north-south; the island is about 220 m across,
+    900 m south of the middle.
+    """
+    cell = Cell("WALLED", 12000)
+    outer, island = square(0.02), [(LAT - 0.009, LON - 0.001), (LAT - 0.007, LON - 0.001), (LAT - 0.007, LON + 0.001), (LAT - 0.009, LON + 0.001)]
+    cell.node(1, *outer[0])
+    cell.node(2, LAT + 0.005, LON - 0.02)
+    cell.node(3, LAT + 0.005, LON + 0.005)
+    cell.node(4, LAT - 0.015, LON + 0.012)
+    cell.node(5, LAT - 0.005, LON + 0.012)
+    cell.node(6, *island[0])
+    cell.edge(1, 1, 1, outer[1:])
+    cell.edge(2, 2, 3, [])
+    cell.edge(3, 4, 5, [])
+    cell.edge(4, 6, 6, island[1:])
+    cell.object(302, 3, {18: 1}, [(EDGE, 1, 1, 1)])
+    cell.object(42, 3, {87: 10, 88: 20}, [(EDGE, 1, 1, 1), (EDGE, 4, 2, 2)])
+    cell.object(122, 2, {60: 1, 187: 2, 116: "Breakwater"}, [(EDGE, 2, 1, NONE)])
+    cell.object(122, 2, {60: 4, 187: 2}, [(EDGE, 3, 1, NONE)])  # a pier: water passes under it
+    cell.object(71, 3, {116: "Island"}, [(EDGE, 4, 1, 1)])
+    return cell.bytes()
+
+
+def test_breakwaters_and_small_islands_close_every_cell_they_cross_but_piers_do_not():
+    chart = read_chart(walled_harbour_chart(), "WALLED")
+    assert len(chart.walls) == 1 and len(chart.land) == 1
+    assert not hasattr(chart_depth_source(chart, flat(30.0), cell_m=50.0), "barriers")  # only when asked for
+    source = chart_depth_source(chart, flat(30.0), cell_m=50.0, walls=True)
+    dx, n = 100.0, 41  # a 4.1 km grid centred on the chart
+    x0 = y0 = -0.5 * dx * (n - 1)
+    closed = source.barriers(LAT, LON, x0, y0, dx, n, n)
+    from currentmodel.geo import to_xy
+
+    def cell(lat, lon):
+        x, y = to_xy(lat, lon, LAT, LON)
+        return int(round((y - y0) / dx)), int(round((x - x0) / dx))
+
+    row, _ = cell(LAT + 0.005, LON)
+    west, east = cell(LAT + 0.005, LON - 0.0185)[1], cell(LAT + 0.005, LON + 0.0045)[1]
+    assert closed[row, west : east + 1].all()  # unbroken along the breakwater
+    assert not closed[row, east + 2 :].any()  # the gap stays open
+    assert closed[cell(LAT - 0.008, LON)]  # the island
+    assert not closed[cell(LAT - 0.010, LON + 0.012)]  # the pier
+    assert closed.sum() < 40
+
+
+def test_a_large_land_area_is_coast_not_an_island():
+    cell = Cell("COAST", 12000)
+    outer, land = square(0.02), [(LAT - 0.02, LON - 0.02), (LAT + 0.02, LON - 0.02), (LAT + 0.02, LON - 0.005), (LAT - 0.02, LON - 0.005)]
+    cell.node(1, *outer[0])
+    cell.node(2, *land[0])
+    cell.edge(1, 1, 1, outer[1:])
+    cell.edge(2, 2, 2, land[1:])
+    cell.object(302, 3, {18: 1}, [(EDGE, 1, 1, 1)])
+    cell.object(71, 3, {}, [(EDGE, 2, 1, 1)])
+    source = chart_depth_source(read_chart(cell.bytes(), "COAST"), flat(30.0), cell_m=50.0, walls=True)
+    assert not source.barriers(LAT, LON, -2000.0, -2000.0, 100.0, 41, 41).any()
