@@ -203,8 +203,8 @@ key is an argument.
 The app draws a venue's current as a moving map and lets the sailor switch
 between models. It cannot run the models, so `publish.py` runs them each
 evening and writes what the app needs: for each model and each UTC day, the
-current on a regular grid (300 m by default) at every hour, packed into one
-small file (about 0.3 MB), plus a manifest saying which models and days
+current on a regular grid (300 m by default, `--step-m`; 100 m at Miami) at
+every hour, packed into one small file (about 0.3 MB at 300 m), plus a manifest saying which models and days
 exist.
 
 ```
@@ -228,7 +228,7 @@ one figure for the whole venue and the global model does not know this
 coast, so on their own they point straight at whatever land lies downstream.
 Before a day is packed, `shore.py` takes out the part of every model's
 current that crosses the shore: all of it at the shore, less further off,
-none beyond 600 m. Open water is left as the model had it. On the first
+none beyond 600 m (two map steps; 200 m on Miami's 100 m map). Open water is left as the model had it. On the first
 Hong Kong readings this moved no model's score by more than 0.002 kn, and
 cut the current pointing into land at the shoreline by about three quarters
 (for the default model, from 0.09 kn to 0.02 kn on a windy day).
@@ -311,6 +311,87 @@ the wind, and the race-area tide is about 0.1 kn. Tathong Channel's tide stays
 at a quarter of the official strength with real depths, so the cause is not
 the depths there. The likely one is the harbour behind it: GEBCO has the Lei
 Yue Mun gap as land, which shuts the harbour's tide out of the channel.
+
+### Ninth round: Stiltsville and the Safety Valve
+
+Added 16 December 2026, after Willie looked at the Miami maps: the shallows
+and channels at the mouth of Biscayne Bay all looked alike, when Stiltsville
+(the flats and finger channels of the Safety Valve, south of Key Biscayne)
+should look nothing like Biscayne Channel along the key. A tide-only run of
+10 December (spring tide) confirmed it: peak current over the day averaged
+0.58 kn in the Safety Valve channels and 0.59 kn on the flats between them.
+
+Four things flattened it, each checked on its own:
+
+1. **Depths.** The charts carry a few soundings and depth areas here, so the
+   finger channels came out as soft blurs. NOAA **BlueTopo** (`--bluetopo`,
+   already used at Long Beach) covers the whole box on a 4 m grid from
+   surveys and shows each channel and flat sharply: flats 0 to 0.6 m below
+   mean sea level, channels 3 to 6 m. Mean sea level is 0.272 m *below*
+   NAVD 88 at Virginia Key (8723214), so `--bluetopo -0.272`.
+2. **No drying.** The solver deepened every cell to 2 m (and the depth
+   sources to 1 m), so a 0.3 m flat carried water as freely as a 2 m channel.
+   `ShallowWater(drying=True)` now keeps real depths down to a few
+   centimetres and lets cells dry and flood (water crosses a face carried by
+   the depth upstream; a dry cell gives nothing; no cell gives more than it
+   holds; a face with dry water on one side and that side's bed above the
+   other's surface is shut). CLI `--drying 0.1` (least depth, m). Off by
+   default, so the other venues are unchanged.
+3. **Cell size.** The finger channels are 100 to 150 m wide: one 100 m cell
+   at best. `--nest LAT:LON:WIDTH_KM:HEIGHT_KM:DX` runs a finer grid inside the
+   venue, driven at its edges by the venue run's levels and currents
+   (Flather), and the published map takes the nest's answer inside its box,
+   blended over its outer kilometre (`fields.NestedField`). Miami nests 50 m
+   cells over 25.555 to 25.700 N, -80.215 to -80.135 E (Key Biscayne's tip
+   to Soldier Key, 8 by 16 km). The nest costs about a third of the venue run.
+4. **The published map** sampled the model every 300 m. Miami now publishes
+   at 100 m (`--step-m 100`; about 1.5 MB a model-day, against 0.26 MB), and
+   a finer map keeps its coastline at about 75 m and steers the current along
+   the shore only within two of its steps (200 m here) instead of 600 m.
+
+Peak current over 10 December, tide only (sampled every 45 m):
+
+| | Before | BlueTopo + drying, 100 m | + 50 m nest |
+|---|---|---|---|
+| Safety Valve flats (under 0.6 m) | 0.59 kn | 0.54 kn | 0.49 kn |
+| Safety Valve channels, top tenth | 0.66 kn | 0.79 kn | 0.81 kn |
+| Biscayne Channel, mean / top tenth | 0.61 / 0.77 kn | 0.74 / 1.10 kn | 0.77 / 1.10 kn |
+
+On the maps the change is plain: each finger channel carries a jet of 0.9
+to 1.3 kn, east-west, between flats running at a third to half of that, and
+the flow is strongest off Cape Florida where Biscayne Channel meets the
+Safety Valve.
+
+Real depths make the bay harder to fill, so the bottom roughness was
+retuned against NOAA's predicted high and low waters at the 11 bay tide
+stations (same day):
+
+| Run | Range error, mean | Timing error, mean | Ragged Keys / Boca Chita |
+|---|---|---|---|
+| Before (charts, n 0.035) | 6.5% | 20 min | 1.13 / 1.10, 47 / 38 min early |
+| BlueTopo + drying, n 0.035 | 8.4% | 17 min | 1.02 / 1.05 |
+| BlueTopo + drying, **n 0.028** | 6.5% | 19 min | 1.05 / 1.09, 22 / 27 min early |
+| BlueTopo + drying, n 0.022 | 5.8% | 23 min | 1.07 / 1.13 |
+
+0.028 is the nightly setting: the bay's tide is as good as before overall
+and the south bay's 45-minute lead is halved. No NOAA current prediction
+station lies near the Safety Valve or Cape Florida (the nearest are at
+Government Cut and Fowey Rocks), so the channel speeds themselves are still
+unchecked; Coral Shoal (8723251, in Biscayne Channel) and Soldier Key
+(8723303) are among the tide stations above. Readings from a boat in
+Biscayne Channel and over the flats would be the real test.
+
+Cost: building one day of every model for Miami took 53 minutes on 4 cores
+against 29 before (the drying arithmetic adds about 40% to the venue run, the
+nest a third more), so the nightly two days ahead take roughly twice as
+long as they did, inside the workflow's three-hour limit. A published day
+is about 1.5 MB per model instead of 0.26 MB. Before and after maps:
+`/mnt/project-files/current-model/stiltsville-before-after-2026-12-16.png`
+(project files, not in the repository).
+
+The same nest could resolve Government Cut, which the physics still runs at
+about half of NOAA's strength (the correction to NOAA's predictions covers
+it in the meantime).
 
 ### Eighth round: Long Beach, a fourth venue, on survey depths
 

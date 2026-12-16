@@ -50,6 +50,8 @@ established. Errors are mean vector errors in knots (kn) unless stated.
 | #7 | `claude/project-thread-i0p1hi` | merged 8 Dec | Miami venue and Biscayne Bay tide model: `meters.py`, `rtofs.py`, `corrections.py`, Miami nightly entry |
 | #8 | `claude/project-thread-2oejn0` | merged 8 Dec | Hong Kong depths from Admiralty chart 937: `model/data/hong-kong/admiralty-937-soundings.csv` |
 | #9 | `claude/project-thread-1f8mqf` | merged 8 Dec | this handoff document, `AGENTS.md`, `CLAUDE.md` |
+| #11 | `claude/project-thread-g2mf9j` | merged 16 Dec | Long Beach venue, `bluetopo.py`, `--walls` |
+| #13 | `claude/project-thread-rws9pz` | open | Stiltsville / Safety Valve: wetting and drying, nested grids, BlueTopo and a 100 m map at Miami |
 
 Everything above is on `main`. Cape Canaveral (third venue, 11 Dec 2026)
 is in a pull request from branch `claude/project-thread-awzvqb`; see
@@ -280,7 +282,21 @@ under-resolved-channel failure as Tathong), so `corrections.py` fits a gain
 and time shift to NOAA predictions per station (600 m fade), roughly halving
 the error. The terrain tiles closed Government Cut; NOAA charts now set the
 coastline and `venue.open_diagonals` reopens corner-only channels. Nightly
-Miami entry at 23:20 UTC, ~1 hour on 4 cores.
+Miami entry at 23:20 UTC.
+
+**Stiltsville and the Safety Valve (16 Dec 2026, `model/README.md` "Ninth
+round").** The owner saw the flats and finger channels south of Key Biscayne
+drawn the same as Biscayne Channel. Causes, all fixed for Miami: chart depths
+blur the 100 to 150 m channels (now NOAA BlueTopo, `--bluetopo -0.272`); the
+solver deepened every cell to 2 m (new wetting and drying,
+`ShallowWater(drying=True)`, CLI `--drying 0.1`); 100 m cells (new 50 m
+nested grid, `--nest`, `fields.NestedField`); maps published at 300 m (now
+`--step-m 100`, coastline and shore rule scale with the step). Bottom
+roughness retuned to 0.028 so the 11 bay tide stations score as before
+(range 6.5%, timing 19 min; south-bay lead halved). Flats now run at about
+half the channels' speed. No NOAA current station near the Safety Valve, so
+channel speeds are unchecked against measurements. Drying and nests are off
+unless asked for; other venues are unchanged.
 
 ---
 
@@ -328,7 +344,9 @@ hosts are allowed).
    non-commercial; ICON is only reachable through it from the cloud.)
 8. Tathong Channel / Victoria Harbour: open Lei Yue Mun, finer cells, read
    chart 938.
-9. Physics gaps: no drying flats, one wind series per venue, no river source.
+9. Physics gaps: one wind series per venue, no river source. Wetting and
+   drying exists (`--drying`) but is only used at Miami so far; a 25 m nest
+   over Government Cut could replace its NOAA correction.
 10. Backend: export of synced drifts (script in the backend repo needs
     `DATABASE_URL`); "all boats" validation may need opt-in before others get
     access.

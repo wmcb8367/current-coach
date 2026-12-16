@@ -265,3 +265,24 @@ def test_a_west_coast_evening_run_rebuilds_the_utc_day_that_holds_tomorrow(tmp_p
     assert sorted(days) == ["2026-12-15", "2026-12-16", "2026-12-17"]
     assert days["2026-12-16"]["issued"] == int(first + 86400.0)  # rebuilt on the evening before its sailing
     assert days["2026-12-15"]["kind"] == "forecast"
+
+
+def test_finer_maps_keep_a_coastline_about_75_m_apart_and_a_shorter_shore_reach():
+    assert publish.mask_detail(300.0) == publish.MASK_DETAIL == 4
+    assert publish.mask_detail(1000.0) == 4
+    assert publish.mask_detail(100.0) == 2 and publish.mask_detail(75.0) == 1
+    grid = publish.MapGrid.around(22.0, 114.0, 3000.0, 3000.0, 100.0)
+    water = np.ones(((grid.rows - 1) * 2 + 1, (grid.cols - 1) * 2 + 1), dtype=bool)
+    water[-10:, :] = False  # land along the north
+    shore = publish.shore_for(grid, water, 2)
+    # Half a kilometre from land the 100 m map leaves the flow as the model has it; a 300 m map would still steer it.
+    assert shore.hold[-8, 10] == 0.0 and shore.hold[-3, 10] > 0.0
+
+
+def test_merge_manifest_drops_old_days_when_the_map_grid_changes():
+    old = _manifest(["2026-11-24", "2026-11-25"])
+    new = _manifest(["2026-11-26"], bytes_=20)
+    old.setdefault("venue", {}).update(rows=141, cols=84)
+    new.setdefault("venue", {}).update(rows=421, cols=251)
+    merged = merge_manifest(old, new, keep_days=10, today="2026-11-25")
+    assert [d["day"] for d in merged["models"][0]["days"]] == ["2026-11-26"]

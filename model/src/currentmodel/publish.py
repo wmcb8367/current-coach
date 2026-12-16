@@ -87,7 +87,7 @@ from .correction import Conditions
 from .dayahead import WIND_AVERAGE_S, WIND_FRACTION, WIND_SOURCES, assemble
 from .models import Blend, WindDrift
 from .variants import WindMemory
-from .shore import Shore
+from .shore import REACH_M, Shore
 from .venue import elevation, keep_coast
 from .geo import to_xy
 from .wind import forecast_wind
@@ -103,6 +103,7 @@ KEEP_DAYS = 10
 LEAD_IN_S = 12 * HOUR_S
 LAND_ABOVE_M = 0.5
 MASK_DETAIL = 4  # coastline points per map cell, each way: 75 m for a 300 m map
+MASK_SPACING_M = 75.0  # finer maps take fewer coastline points per cell, so the coastline stays about this fine
 API_PATH = "/api/current-models"
 
 ATTRIBUTION = [
@@ -287,11 +288,24 @@ def water_mask(grid: MapGrid, detail: int = MASK_DETAIL, cache_dir: str | Path |
     return water
 
 
-def shore_for(grid: MapGrid, water: np.ndarray, detail: int = MASK_DETAIL) -> Shore:
-    """The coast as each point of the map sees it, from the coastline :func:`water_mask` drew."""
+def mask_detail(step_m: float) -> int:
+    """Coastline points per map cell, each way: :data:`MASK_DETAIL` for a 300 m map, fewer for a finer one."""
+    return max(1, min(MASK_DETAIL, int(np.ceil(step_m / MASK_SPACING_M - 1e-9))))
+
+
+def shore_for(grid: MapGrid, water: np.ndarray, detail: int = MASK_DETAIL, reach_m: float | None = None) -> Shore:
+    """The coast as each point of the map sees it, from the coastline :func:`water_mask` drew.
+
+    ``reach_m`` is how far from land the shore steers the current: by
+    default two of the map's steps, which is :data:`~currentmodel.shore.REACH_M`
+    for a 300 m map. A finer map shows the physics model's own flow closer
+    in, where it follows the coast already.
+    """
     step_north = (grid.north - grid.south) * 111_320.0 / max(water.shape[0] - 1, 1)
     step_east = (grid.east - grid.west) * 111_320.0 * np.cos(np.radians(0.5 * (grid.south + grid.north))) / max(water.shape[1] - 1, 1)
-    return Shore.from_mask(water, detail, step_north, step_east)
+    if reach_m is None:
+        reach_m = 2.0 * detail * min(step_north, step_east) if water.shape[0] > 1 else REACH_M
+    return Shore.from_mask(water, detail, step_north, step_east, reach_m=reach_m)
 
 
 def pack_mask(water: np.ndarray, detail: int) -> dict:
@@ -307,14 +321,27 @@ def unpack_mask(entry: Mapping) -> np.ndarray:
     return np.unpackbits(bits.reshape(entry["rows"], -1), axis=1)[:, : entry["cols"]].astype(bool)
 
 
+GRID_KEYS = ("south", "north", "west", "east", "rows", "cols")
+
+
+def same_grid(a: Mapping, b: Mapping) -> bool:
+    """Whether two manifests' venues describe the same map grid."""
+    return all(a.get(key) == b.get(key) for key in GRID_KEYS)
+
+
 def merge_manifest(old: Mapping | None, new: Mapping, keep_days: int = KEEP_DAYS, today: str | None = None) -> dict:
     """The new manifest with the days of the old one that it does not replace.
 
     Days more than ``keep_days`` before ``today`` drop out: the app
     validates against the last week, and the store should not grow for ever.
+    If the venue's map grid changed (a new box or spacing), the old days
+    drop out too: their files are on the old grid and the manifest describes
+    one grid for all of them.
     """
     merged = json.loads(json.dumps(new))
     before = {model["id"]: model for model in (old or {}).get("models", [])}
+    if old and not same_grid(old.get("venue", {}), new.get("venue", {})):
+        before = {}
     first = day_name(day_start(today or day_name(_time.time())) - keep_days * DAY_S)
     for model in merged["models"]:
         days = {entry["day"]: entry for entry in before.get(model["id"], {}).get("days", [])}
@@ -576,8 +603,9 @@ def run(
     mask = shore = None
     try:
         log("drawing the coastline")
-        coast = water_mask(grid, MASK_DETAIL, Path(cache_dir) / "tiles" if cache_dir else None, charted_water, charted_barriers)
-        mask, shore = pack_mask(coast, MASK_DETAIL), shore_for(grid, coast)
+        detail = mask_detail(step_m)
+        coast = water_mask(grid, detail, Path(cache_dir) / "tiles" if cache_dir else None, charted_water, charted_barriers)
+        mask, shore = pack_mask(coast, detail), shore_for(grid, coast, detail)
     except Exception as problem:  # the map still works without it, with a coarser shore
         log(f"  coastline not available ({problem})")
     common = dict(cache_dir=cache_dir, log=log, shore=shore, **build_options)
@@ -597,7 +625,10 @@ def run(
         first = next_forecast_day(now, lon)
         ahead = [first, day_name(day_start(first) + DAY_S)]
         old = target.get(f"{venue_id}/manifest.json")
-        have = {entry["day"] for model in (json.loads(old)["models"] if old else []) for entry in model["days"]}
+        previous = json.loads(old) if old else None
+        if previous and not same_grid(previous.get("venue", {}), grid.as_dict()):
+            previous = None  # a new grid: today's file must be rebuilt on it as well
+        have = {entry["day"] for model in (previous["models"] if previous else []) for entry in model["days"]}
         wanted = ([] if today in have or today in ahead else [today]) + ahead
         log(f"building {', '.join(wanted)} from the forecasts in hand")
         files = build_days(lat, lon, width_m, height_m, wanted, grid, **common)
@@ -641,22 +672,23 @@ def fetch_bluetopo(lat: float, lon: float, width_m: float, height_m: float, fold
 
 def depth_refiner(
     base, charts: Sequence[Path], datum_m: float, max_depth_m: float | None, cell_m: float, log=None,
-    bluetopo: Sequence[Path] = (), bluetopo_datum_m: float = 0.0, walls: bool = False,
+    bluetopo: Sequence[Path] = (), bluetopo_datum_m: float = 0.0, walls: bool = False, shallowest_m: float = 1.0,
 ):
     """GEBCO with charts laid over it, then BlueTopo's surveys over those, capped at ``max_depth_m``; the charts' coastline is kept.
 
     ``bluetopo_datum_m`` is how far mean sea level is above BlueTopo's
     datum (NAVD 88 on the US mainland); see :mod:`currentmodel.bluetopo`.
     ``walls`` closes the charts' breakwaters and small islands.
+    ``shallowest_m`` is the least depth any water is given (see ``--drying``).
     """
     from .build import better_depths
 
-    source = better_depths(base, charts, datum_m, cell_m=cell_m, log=log, walls=walls) if charts else base
+    source = better_depths(base, charts, datum_m, cell_m=cell_m, log=log, walls=walls, shallowest_m=shallowest_m) if charts else base
     if bluetopo:
         from .bluetopo import bluetopo_depth_source
 
         (log or print)(f"depths from {len(bluetopo)} BlueTopo tiles")
-        source = bluetopo_depth_source(bluetopo, source, bluetopo_datum_m, block_m=min(cell_m, 25.0))
+        source = bluetopo_depth_source(bluetopo, source, bluetopo_datum_m, block_m=min(cell_m, 25.0), shallowest_m=shallowest_m)
     if source is None or max_depth_m is None:
         return source
 
@@ -692,6 +724,12 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--max-depth", type=float, default=None,
                         help="cap the model's depths here (m): water deeper than this hardly matters to the venue and slows the run")
     parser.add_argument("--manning", type=float, default=None, help="bottom roughness of the venue physics model (Manning n; default 0.025)")
+    parser.add_argument("--drying", type=float, default=None, metavar="LEAST_DEPTH",
+                        help="let shallow flats keep their real depth (down to this many metres below mean sea level) and dry out "
+                             "at low water, instead of deepening every cell to 2 m; for venues with flats and channels cut through them")
+    parser.add_argument("--nest", default=None,
+                        help="finer grids inside the venue for channels narrower than its cells, as lat:lon:width_km:height_km:dx_m, "
+                             "comma separated (25.6275:-80.175:8.03:16.1:50)")
     parser.add_argument("--closed", default=None,
                         help="water to close off, such as a lock the charts draw open, as lat:lon:radius_m, comma separated (28.4092:-80.6335:120)")
     parser.add_argument("--current-stations", default=None,
@@ -710,19 +748,26 @@ def main(argv: list[str] | None = None) -> None:
     days = [day.strip() for day in args.days.split(",") if day.strip()] if args.days else None
     extra = {}
     cells = [c.strip() for c in args.charts.split(",") if c.strip()] if args.charts else []
+    shallowest = 1.0
+    if args.drying is not None:
+        shallowest = max(float(args.drying), 0.01)
+        extra.update(drying=True, min_depth=shallowest, shallowest_m=shallowest)
     if cells or args.max_depth or args.bluetopo is not None:
         paths = fetch_noaa_charts(cells, Path(args.cache or ".") / "charts", log=print) if cells else []
         if paths:
             from .charts import chart_depth_source, read_charts
 
-            charted = chart_depth_source(read_charts(paths), None, args.chart_datum, cell_m=min(args.dx, 50.0), walls=args.walls)
+            charted = chart_depth_source(
+                read_charts(paths), None, args.chart_datum, cell_m=min(args.dx, 50.0), shallowest_m=shallowest, walls=args.walls
+            )
             extra["charted_water"], extra["charted_barriers"] = charted.water, getattr(charted, "barriers", None)
         tiles = []
         if args.bluetopo is not None:
             tiles = fetch_bluetopo(args.lat, args.lon, args.width_km * 1000.0, args.height_km * 1000.0, Path(args.cache or ".") / "bluetopo", log=print)
             extra["depth_sources"] = ["NOAA BlueTopo survey depths"]
         extra["refine_depths"] = lambda base: depth_refiner(
-            base, paths, args.chart_datum, args.max_depth, min(args.dx, 50.0), print, bluetopo=tiles, bluetopo_datum_m=args.bluetopo or 0.0, walls=args.walls
+            base, paths, args.chart_datum, args.max_depth, min(args.dx, 50.0), print, bluetopo=tiles, bluetopo_datum_m=args.bluetopo or 0.0, walls=args.walls,
+            shallowest_m=shallowest,
         )
     if args.closed:
         from .venue import with_closures
@@ -730,6 +775,11 @@ def main(argv: list[str] | None = None) -> None:
         closures = [tuple(float(part) for part in item.strip().split(":")) for item in args.closed.split(",") if item.strip()]
         refine = extra.get("refine_depths")
         extra["refine_depths"] = lambda base: with_closures(refine(base) if refine else base, closures)
+    if args.nest:
+        extra["nests"] = [
+            (float(la), float(lo), float(w) * 1000.0, float(h) * 1000.0, float(dx))
+            for la, lo, w, h, dx in (item.strip().split(":") for item in args.nest.split(",") if item.strip())
+        ]
     if args.manning is not None:
         extra["manning"] = args.manning
     if args.current_stations:

@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from currentmodel.fields import CONSTITUENTS, GriddedField, HarmonicField, resolvable, simulate
+from currentmodel.fields import CONSTITUENTS, GriddedField, HarmonicField, NestedField, edge_flow, edge_level, resolvable, simulate
 from currentmodel.geo import to_latlon
 from currentmodel.physics import Grid
 
@@ -136,3 +136,37 @@ def test_gridded_field_reports_water_level_when_kept():
     lat, lon = to_latlon(np.array([1000.0]), np.array([1500.0]), LAT0, LON0)
     assert np.allclose(field.level(lat, lon, np.array([300.0])), 0.1 + 0.25, atol=1e-6)
     assert np.isnan(GriddedField(grid, times, zero, zero).level(lat, lon, np.array([300.0])))[0]
+
+
+def _uniform(grid, value_u, value_v, level=0.0):
+    times = np.array([0.0, 3600.0])
+    shape = (2, *grid.shape)
+    wet = grid.wet[None]
+    return GriddedField(
+        grid, times, np.where(wet, value_u, np.nan) * np.ones(shape), np.where(wet, value_v, np.nan) * np.ones(shape),
+        np.where(wet, level, np.nan) * np.ones(shape),
+    )
+
+
+def test_nested_field_answers_inside_the_nest_and_blends_at_its_edge():
+    outer = _uniform(_grid(ny=40, nx=40, dx=200.0), 0.2, 0.0, level=0.1)  # 8 km square
+    # A 2 km square nest of 50 m cells in the middle, with a channel the venue grid does not have.
+    nest_depth = np.full((41, 41), 5.0)
+    nest_grid = Grid(LAT0, LON0, 3900.0 - 1000.0, 3900.0 - 1000.0, 50.0, nest_depth)
+    nested = NestedField(outer, [_uniform(nest_grid, 1.0, 0.5, level=0.3)], blend_m=500.0)
+    lat, lon = to_latlon(np.array([3900.0, 2950.0, 3150.0, 500.0]), np.full(4, 3900.0), LAT0, LON0)
+    u, v = nested.velocity(lat, lon, np.full(4, 1800.0))
+    assert u[0] == pytest.approx(1.0) and v[0] == pytest.approx(0.5)  # the nest's middle
+    assert 0.2 < u[2] < 1.0 and u[1] < u[2]  # blending in towards the middle
+    assert u[3] == pytest.approx(0.2) and v[3] == pytest.approx(0.0)  # outside the nest
+    assert nested.level(lat[:1], lon[:1], np.array([1800.0]))[0] == pytest.approx(0.3)
+
+
+def test_edge_level_and_flow_pass_a_wider_run_to_a_nest():
+    outer = _uniform(_grid(), 0.3, -0.1, level=0.25)
+    lat, lon = to_latlon(np.array([500.0, 1500.0]), np.array([700.0, 900.0]), LAT0, LON0)
+    height = edge_level(outer, 0.0, 3600.0)(lat, lon)
+    flow = edge_flow(outer, 0.0, 3600.0)(lat, lon)
+    assert np.allclose(height(1800.0), 0.25)
+    u, v = flow(1800.0)
+    assert np.allclose(u, 0.3) and np.allclose(v, -0.1)
