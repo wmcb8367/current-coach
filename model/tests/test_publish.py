@@ -277,3 +277,12 @@ def test_finer_maps_keep_a_coastline_about_75_m_apart_and_a_shorter_shore_reach(
     shore = publish.shore_for(grid, water, 2)
     # Half a kilometre from land the 100 m map leaves the flow as the model has it; a 300 m map would still steer it.
     assert shore.hold[-8, 10] == 0.0 and shore.hold[-3, 10] > 0.0
+
+
+def test_merge_manifest_drops_old_days_when_the_map_grid_changes():
+    old = _manifest(["2026-11-24", "2026-11-25"])
+    new = _manifest(["2026-11-26"], bytes_=20)
+    old.setdefault("venue", {}).update(rows=141, cols=84)
+    new.setdefault("venue", {}).update(rows=421, cols=251)
+    merged = merge_manifest(old, new, keep_days=10, today="2026-11-25")
+    assert [d["day"] for d in merged["models"][0]["days"]] == ["2026-11-26"]

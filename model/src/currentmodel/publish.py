@@ -321,14 +321,27 @@ def unpack_mask(entry: Mapping) -> np.ndarray:
     return np.unpackbits(bits.reshape(entry["rows"], -1), axis=1)[:, : entry["cols"]].astype(bool)
 
 
+GRID_KEYS = ("south", "north", "west", "east", "rows", "cols")
+
+
+def same_grid(a: Mapping, b: Mapping) -> bool:
+    """Whether two manifests' venues describe the same map grid."""
+    return all(a.get(key) == b.get(key) for key in GRID_KEYS)
+
+
 def merge_manifest(old: Mapping | None, new: Mapping, keep_days: int = KEEP_DAYS, today: str | None = None) -> dict:
     """The new manifest with the days of the old one that it does not replace.
 
     Days more than ``keep_days`` before ``today`` drop out: the app
     validates against the last week, and the store should not grow for ever.
+    If the venue's map grid changed (a new box or spacing), the old days
+    drop out too: their files are on the old grid and the manifest describes
+    one grid for all of them.
     """
     merged = json.loads(json.dumps(new))
     before = {model["id"]: model for model in (old or {}).get("models", [])}
+    if old and not same_grid(old.get("venue", {}), new.get("venue", {})):
+        before = {}
     first = day_name(day_start(today or day_name(_time.time())) - keep_days * DAY_S)
     for model in merged["models"]:
         days = {entry["day"]: entry for entry in before.get(model["id"], {}).get("days", [])}
@@ -612,7 +625,10 @@ def run(
         first = next_forecast_day(now, lon)
         ahead = [first, day_name(day_start(first) + DAY_S)]
         old = target.get(f"{venue_id}/manifest.json")
-        have = {entry["day"] for model in (json.loads(old)["models"] if old else []) for entry in model["days"]}
+        previous = json.loads(old) if old else None
+        if previous and not same_grid(previous.get("venue", {}), grid.as_dict()):
+            previous = None  # a new grid: today's file must be rebuilt on it as well
+        have = {entry["day"] for model in (previous["models"] if previous else []) for entry in model["days"]}
         wanted = ([] if today in have or today in ahead else [today]) + ahead
         log(f"building {', '.join(wanted)} from the forecasts in hand")
         files = build_days(lat, lon, width_m, height_m, wanted, grid, **common)

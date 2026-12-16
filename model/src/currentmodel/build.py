@@ -201,6 +201,7 @@ def build_suite(
         lat, lon, width_m, height_m, dx=dx, depth_source=depth_source, shallowest_m=shallowest_m, cache_dir=cache / "tiles" if cache else None
     )
 
+    rivers = list(rivers)
     nests = [tuple(float(part) for part in nest) for nest in nests]
     nest_grids = []
     for n_lat, n_lon, n_width, n_height, n_dx in nests:
@@ -275,6 +276,7 @@ def build_suite(
                         boundary=edge_level(field, start - lead, end),
                         boundary_flow=edge_flow(field, start - lead, end),
                         wind=None if tide_only else wind_function,
+                        rivers=() if tide_only else _inside(nest_grid, rivers),
                         spinup_s=lead,
                         **solver_options,
                     )
@@ -292,6 +294,17 @@ def build_suite(
             description = "venue physics model, tide plus weather"
         suite.add(name, field, factors, description)
     return suite, grid
+
+
+def _inside(grid: Grid, rivers: Iterable[tuple[float, float, float]]) -> list[tuple[float, float, float]]:
+    """The rivers whose mouths lie on ``grid``."""
+    ny, nx = grid.shape
+    inside = []
+    for lat, lon, discharge in rivers:
+        row, col = grid.index(lat, lon)
+        if -0.5 <= row <= ny - 0.5 and -0.5 <= col <= nx - 0.5:
+            inside.append((lat, lon, discharge))
+    return inside
 
 
 def summarise(suite: ModelSuite, grid: Grid, start: float, end: float) -> dict:
