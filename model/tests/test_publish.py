@@ -113,6 +113,11 @@ def test_issue_time_is_the_venue_evening_before_the_day():
     assert publish.issue_hour_utc(114.36) == 10          # 18:00 in Hong Kong
     assert publish.issue_hour_utc(-80.2) == 23           # about 18:00 in Miami
     assert publish.issued_for("2026-11-26", 114.36) == publish.day_start("2026-11-25") + 10 * 3600.0
+    # West of about 90 W the venue's evening is already the next UTC day, which holds tomorrow's sailing.
+    assert publish.issued_for("2026-12-16", -118.18) == publish.day_start("2026-12-16") + 2 * 3600.0
+    assert publish.issued_for("2026-11-26", -80.2) == publish.day_start("2026-11-25") + 23 * 3600.0
+    assert publish.next_forecast_day(publish.day_start("2026-12-16") + 2 * 3600.0 + 1200.0, -118.18) == "2026-12-16"
+    assert publish.next_forecast_day(publish.day_start("2026-11-25") + 10 * 3600.0 + 1200.0, 114.36) == "2026-11-26"
 
 
 class _Suite(dict):
@@ -248,3 +253,15 @@ def test_depth_refiner_caps_depths_and_keeps_the_charts_coastline():
     assert capped(np.array([1.0]), np.array([2.0]))[0] == 60.0
     base.water = lambda lat, lon: np.ones(np.shape(lat))
     assert depth_refiner(base, [], 0.0, 60.0, 50.0).water is base.water
+
+
+def test_a_west_coast_evening_run_rebuilds_the_utc_day_that_holds_tomorrow(tmp_path, monkeypatch):
+    _fake_build(monkeypatch, [])
+    target = Folder(tmp_path)
+    first = publish.day_start("2026-12-15") + 2 * 3600.0 + 1200.0  # 18:20 on 14 Dec in Long Beach
+    publish.run(target, "long-beach", "Long Beach", 22.0, -118.18, 20_000.0, 20_000.0, now=first, step_m=1000.0)
+    later = publish.run(target, "long-beach", "Long Beach", 22.0, -118.18, 20_000.0, 20_000.0, now=first + 86400.0, step_m=1000.0)
+    days = {d["day"]: d for d in later["models"][0]["days"]}
+    assert sorted(days) == ["2026-12-15", "2026-12-16", "2026-12-17"]
+    assert days["2026-12-16"]["issued"] == int(first + 86400.0)  # rebuilt on the evening before its sailing
+    assert days["2026-12-15"]["kind"] == "forecast"

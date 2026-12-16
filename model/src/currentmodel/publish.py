@@ -422,8 +422,19 @@ def issue_hour_utc(lon: float) -> int:
 
 
 def issued_for(day: str, lon: float) -> float:
-    """When the forecast for UTC day ``day`` is built: the venue's evening, on the UTC day before."""
-    return day_start(day) - DAY_S + issue_hour_utc(lon) * HOUR_S
+    """When the forecast for UTC day ``day`` is built: about 18:00 by the sun on the venue's evening before it.
+
+    East of about 90 degrees west that evening falls on the UTC day before
+    (Hong Kong 10:00, Miami 23:00). Further west it falls after midnight UTC
+    on ``day`` itself (Long Beach 02:00), since that UTC day holds the
+    venue's next afternoon and its sailing.
+    """
+    return day_start(day) - DAY_S + round(18.0 - lon / 15.0) * HOUR_S
+
+
+def next_forecast_day(now: float, lon: float) -> str:
+    """The first UTC day whose forecast is due at ``now``: the one :func:`issued_for` builds on this evening."""
+    return day_name(now - round(18.0 - lon / 15.0) * HOUR_S + DAY_S)
 
 
 def build_days(
@@ -583,14 +594,15 @@ def run(
             kinds[day], issued[day] = "forecast", min(at, now)
     else:
         today = day_name(now)
-        ahead = [day_name(day_start(today) + DAY_S), day_name(day_start(today) + 2 * DAY_S)]
+        first = next_forecast_day(now, lon)
+        ahead = [first, day_name(day_start(first) + DAY_S)]
         old = target.get(f"{venue_id}/manifest.json")
         have = {entry["day"] for model in (json.loads(old)["models"] if old else []) for entry in model["days"]}
-        wanted = ([] if today in have else [today]) + ahead
+        wanted = ([] if today in have or today in ahead else [today]) + ahead
         log(f"building {', '.join(wanted)} from the forecasts in hand")
         files = build_days(lat, lon, width_m, height_m, wanted, grid, **common)
         for day in wanted:
-            kinds[day], issued[day] = ("analysis" if day == today else "forecast"), now
+            kinds[day], issued[day] = ("analysis" if day == today and day not in ahead else "forecast"), now
     sources = list(depth_sources) + (["NOAA electronic navigational charts (depths and coastline)"] if charted_water is not None else []) + (
         ["NOAA tidal current predictions"] if build_options.get("current_stations") else []
     )
