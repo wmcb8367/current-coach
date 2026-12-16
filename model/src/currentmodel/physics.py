@@ -19,9 +19,19 @@ Numerics: a regular Arakawa C grid (surface height at cell centres, velocity
 on cell faces), explicit forward-backward time stepping, first-order upwind
 advection and friction treated implicitly. This is the classic scheme for
 tidal models. It is simple and robust rather than state of the art: coasts
-are stair-stepped, there is no wetting and drying (shallow cells are deepened
-to ``min_depth``), and the result is the depth-averaged flow, not the surface
+are stair-stepped, and the result is the depth-averaged flow, not the surface
 layer. The correction layer exists to learn what these simplifications miss.
+
+Shallow water comes in two ways. By default there is no wetting and drying:
+cells shallower than ``min_depth`` are deepened to it, which keeps the
+scheme simple and is right where every cell stays well covered. With
+``drying`` the depths are kept as they are (down to a few centimetres), so
+flats that are a few decimetres deep at mid tide hold back the flow as
+much as they really do, and a cell can run dry at low water and fill again
+on the flood. That is done the usual way for this scheme: water crossing a
+face is carried by the depth of the cell it comes from, a face whose
+upstream cell is dry carries nothing, and no cell can give away more water
+in a step than it holds.
 """
 
 from __future__ import annotations
@@ -93,8 +103,16 @@ class ShallowWater:
     viscosity:
         Horizontal eddy viscosity in m2/s.
     min_depth:
-        Wet cells shallower than this are deepened to it, because the solver
-        has no wetting and drying.
+        Wet cells shallower than this are deepened to it. Without
+        ``drying`` it should stay at a metre or two; with it, a few
+        centimetres to a decimetre.
+    drying:
+        Let shallow cells dry out and flood again (see the top of this
+        module). Off, the flow sees every cell as at least ``min_depth``
+        deep however shallow it really is.
+    dry_depth:
+        With ``drying``, a cell holding less water than this (m) is dry: it
+        gives no water to its neighbours, though it can take some.
     open_boundary:
         If true, wet cells on the edge of the grid are open sea whose surface
         height is prescribed by ``boundary``. If false the grid is a closed
@@ -124,8 +142,12 @@ class ShallowWater:
         gravity: float = G,
         cfl: float = 0.6,
         edge_zone_cells: int = 10,
+        drying: bool = False,
+        dry_depth: float = 0.05,
     ):
         self.grid = grid
+        self.drying = bool(drying)
+        self.dry_depth = float(dry_depth)
         self.manning = manning
         self.viscosity = viscosity
         self.min_depth = min_depth
@@ -237,14 +259,20 @@ class ShallowWater:
         ramp = 1.0 if self._ramp_s <= 0 else min(1.0, (t_new - self._start) / self._ramp_s)
 
         # Continuity: move water with the current velocities.
-        depth_u = np.maximum(self._hu + 0.5 * (eta[:, :-1] + eta[:, 1:]), 0.5 * self.min_depth)
-        depth_v = np.maximum(self._hv + 0.5 * (eta[:-1, :] + eta[1:, :]), 0.5 * self.min_depth)
         flux_x = np.zeros_like(u)
         flux_y = np.zeros_like(v)
-        flux_x[:, 1:-1] = depth_u * u[:, 1:-1]
-        flux_y[1:-1, :] = depth_v * v[1:-1, :]
+        if self.drying:
+            depth_u, depth_v = self._drying_fluxes(eta, u, v, flux_x, flux_y)
+        else:
+            depth_u = np.maximum(self._hu + 0.5 * (eta[:, :-1] + eta[:, 1:]), 0.5 * self.min_depth)
+            depth_v = np.maximum(self._hv + 0.5 * (eta[:-1, :] + eta[1:, :]), 0.5 * self.min_depth)
+            flux_x[:, 1:-1] = depth_u * u[:, 1:-1]
+            flux_y[1:-1, :] = depth_v * v[1:-1, :]
         divergence = (flux_x[:, 1:] - flux_x[:, :-1] + flux_y[1:, :] - flux_y[:-1, :]) / dx
         eta = np.where(self.interior, eta + dt * (self._source * ramp - divergence), 0.0)
+        if self.drying:
+            # Rounding aside the limiter keeps every cell's water at or above zero; never let it go below the bed.
+            eta = np.where(self.interior, np.maximum(eta, -self.h), eta)
         if self._boundary is not None and self.boundary_cells.any():
             outside = ramp * np.asarray(self._boundary(t_new))
             if self._boundary_flow is not None:
@@ -274,6 +302,9 @@ class ShallowWater:
                 rhs += self.viscosity * (u[:, 2:] + u[:, :-2] + padded[2:] + padded[:-2] - 4.0 * ui) / dx**2
         ui_new = (ui + dt * rhs) / (1.0 + dt * self._drag(depth_u) * np.hypot(ui, v_at_u) / depth_u)
         u_new = np.zeros_like(u)
+        if self.drying:
+            wet = self.h + eta > self.dry_depth
+            ui_new = np.where(self._dry_face(eta[:, :-1], eta[:, 1:], wet[:, :-1], wet[:, 1:]), 0.0, ui_new)
         u_new[:, 1:-1] = np.where(self._umask, ui_new, 0.0)
         # Edge faces copy their neighbour so averages at the open sea are not dragged to zero.
         u_new[:, 0] = np.where(self.boundary_cells[:, 0], u_new[:, 1], 0.0)
@@ -293,11 +324,52 @@ class ShallowWater:
                 rhs += self.viscosity * (v[2:, :] + v[:-2, :] + padded[:, 2:] + padded[:, :-2] - 4.0 * vi) / dx**2
         vi_new = (vi + dt * rhs) / (1.0 + dt * self._drag(depth_v) * np.hypot(u_at_v, vi) / depth_v)
         v_new = np.zeros_like(v)
+        if self.drying:
+            vi_new = np.where(self._dry_face(eta[:-1, :], eta[1:, :], wet[:-1, :], wet[1:, :]), 0.0, vi_new)
         v_new[1:-1, :] = np.where(self._vmask, vi_new, 0.0)
         v_new[0, :] = np.where(self.boundary_cells[0, :], v_new[1, :], 0.0)
         v_new[-1, :] = np.where(self.boundary_cells[-1, :], v_new[-2, :], 0.0)
 
         self.eta, self.u, self.v, self.time = eta, u_new, v_new, t_new
+
+    def _drying_fluxes(self, eta, u, v, flux_x, flux_y):
+        """Fill ``flux_x`` and ``flux_y`` for a grid that may dry out; return the depths the momentum step uses.
+
+        Water crossing a face is carried by the depth of the cell it leaves
+        (upwind), so a dry cell gives nothing. Then each cell's outflow is
+        scaled down where it would take more water than the cell holds.
+        """
+        dt, dx = self.dt, self.grid.dx
+        total = np.maximum(self.h + eta, 0.0)
+        ui, vi = u[:, 1:-1], v[1:-1, :]
+        up_u = np.where(ui >= 0.0, total[:, :-1], total[:, 1:])
+        up_v = np.where(vi >= 0.0, total[:-1, :], total[1:, :])
+        up_u = np.where(up_u > self.dry_depth, up_u, 0.0)
+        up_v = np.where(up_v > self.dry_depth, up_v, 0.0)
+        fx = up_u * ui
+        fy = up_v * vi
+        # Outflow of each cell over the step, and the share of it the cell can afford.
+        out = np.zeros_like(total)
+        out[:, :-1] += np.maximum(fx, 0.0)
+        out[:, 1:] += np.maximum(-fx, 0.0)
+        out[:-1, :] += np.maximum(fy, 0.0)
+        out[1:, :] += np.maximum(-fy, 0.0)
+        afford = np.where(out > 0.0, np.minimum(1.0, total * dx / np.maximum(out * dt, 1e-30)), 1.0)
+        afford = np.where(self.interior, afford, 1.0)
+        fx *= np.where(fx >= 0.0, afford[:, :-1], afford[:, 1:])
+        fy *= np.where(fy >= 0.0, afford[:-1, :], afford[1:, :])
+        flux_x[:, 1:-1] = fx
+        flux_y[1:-1, :] = fy
+        # Momentum sees the mean depth at the face, kept off zero so friction and wind stay finite.
+        floor = max(self.dry_depth, 1e-3)
+        depth_u = np.maximum(0.5 * (total[:, :-1] + total[:, 1:]), floor)
+        depth_v = np.maximum(0.5 * (total[:-1, :] + total[1:, :]), floor)
+        return depth_u, depth_v
+
+    @staticmethod
+    def _dry_face(eta_a, eta_b, wet_a, wet_b) -> np.ndarray:
+        """Faces that carry no flow: dry on one side with that side's surface (its bed) as high as the other's, which takes in dry on both sides."""
+        return (~wet_a & (eta_a >= eta_b)) | (~wet_b & (eta_b >= eta_a))
 
     def _drag(self, depth: np.ndarray) -> np.ndarray | float:
         if self.manning <= 0:

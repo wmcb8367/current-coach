@@ -52,7 +52,7 @@ import numpy as np
 from . import stofs as stofs_module
 from .correction import Conditions
 from .depths import gebco_depths
-from .fields import GriddedField, edge_flow, simulate
+from .fields import GriddedField, NestedField, edge_flow, edge_level, simulate
 from .geo import KNOT_MS
 from .models import LUNAR_DAY_S, ModelSuite
 from .physics import Grid
@@ -62,6 +62,7 @@ from .venue import build_grid, keep_coast
 from .wind import forecast_wind, gfs_wind
 
 SPINUP_S = 12 * 3600.0
+NEST_SPINUP_S = 4 * 3600.0  # a nest is small and starts from its venue run's levels and currents, so settles fast
 MARGIN_M = 15_000.0
 
 
@@ -76,6 +77,7 @@ def better_depths(
     reach_m: float = 1000.0,
     log: Callable[[str], None] | None = None,
     walls: bool = False,
+    shallowest_m: float = 1.0,
 ) -> Callable | None:
     """``base`` with charts laid over it, and the boats' own soundings over those.
 
@@ -97,7 +99,9 @@ def better_depths(
 
         cells = read_charts(charts)
         log(f"depths from {len(cells)} chart cells: " + ", ".join(f"{c.name} 1:{c.scale:,}" for c in cells))
-        source = chart_depth_source(cells, source, mean_sea_level_above_datum_m, cell_m=cell_m, reach_m=reach_m, walls=walls)
+        source = chart_depth_source(
+            cells, source, mean_sea_level_above_datum_m, cell_m=cell_m, reach_m=reach_m, shallowest_m=shallowest_m, walls=walls
+        )
     logs = [read_sonar_log(path) for path in depth_logs]
     if logs:
         soundings = Soundings.join(logs)
@@ -131,6 +135,8 @@ def build_suite(
     log: Callable[[str], None] | None = None,
     edge_currents: bool = True,
     issued_before: float | None = None,
+    shallowest_m: float = 1.0,
+    nests: Iterable[tuple[float, float, float, float, float]] = (),
     **solver_options,
 ) -> tuple[ModelSuite, Grid]:
     """Build the models for the box centred on (lat, lon) from ``start`` to ``end`` (epoch seconds).
@@ -156,6 +162,20 @@ def build_suite(
     ``issued_before`` (epoch seconds) builds from what had been issued by
     then and nothing later: the way to test, after the fact, a prediction
     made the evening before.
+
+    ``shallowest_m`` is the least depth a water cell of the grid is given.
+    A metre suits the solver's default; with ``drying=True`` (passed on to
+    :class:`~currentmodel.physics.ShallowWater`) flats can keep their real
+    depth of a few decimetres.
+
+    ``nests`` are finer grids inside the venue, each (lat, lon, width_m,
+    height_m, dx): where channels are narrower than the venue's cells (the
+    finger channels of a tidal flat, a narrow cut), a nest resolves them. A
+    nest runs after the venue grid, driven at its edges by the venue run's
+    levels and currents, and answers inside its box (see
+    :class:`~currentmodel.fields.NestedField`). It costs about what the
+    venue run does for the same number of cells, times the venue's cell
+    size over the nest's.
     """
     log = log or (lambda message: None)
     models = tuple(models)
@@ -177,7 +197,21 @@ def build_suite(
     if refine_depths is not None:
         depth_source = refine_depths(depth_source)
     log("building the venue grid")
-    grid = build_grid(lat, lon, width_m, height_m, dx=dx, depth_source=depth_source, cache_dir=cache / "tiles" if cache else None)
+    grid = build_grid(
+        lat, lon, width_m, height_m, dx=dx, depth_source=depth_source, shallowest_m=shallowest_m, cache_dir=cache / "tiles" if cache else None
+    )
+
+    nests = [tuple(float(part) for part in nest) for nest in nests]
+    nest_grids = []
+    for n_lat, n_lon, n_width, n_height, n_dx in nests:
+        log(f"building a nested grid of {n_dx:.0f} m cells, {n_width / 1000:.1f} by {n_height / 1000:.1f} km")
+        nest_grids.append(
+            build_grid(
+                n_lat, n_lon, n_width, n_height, dx=n_dx, depth_source=depth_source, shallowest_m=shallowest_m,
+                cache_dir=cache / "tiles" if cache else None,
+            )
+        )
+    lead = NEST_SPINUP_S if nest_grids else 0.0
 
     global_currents = None
     if "global" in models or (edge_currents and physics):
@@ -219,16 +253,34 @@ def build_suite(
             flow = edge_flow(global_currents, start - SPINUP_S, end, remove_mean_over_s=LUNAR_DAY_S if tide_only else None)
         field = simulate(
             grid,
-            start,
+            start - lead,
             end,
             boundary=levels.at,
             boundary_flow=flow,
             wind=None if tide_only else wind_function,
             rivers=() if tide_only else rivers,
-            spinup_s=SPINUP_S,
+            spinup_s=SPINUP_S - lead,
             **solver_options,
         )
         log(f"  done in {_time.time() - began:.0f} s")
+        if nest_grids:
+            inner = []
+            for nest_grid in nest_grids:
+                began = _time.time()
+                inner.append(
+                    simulate(
+                        nest_grid,
+                        start,
+                        end,
+                        boundary=edge_level(field, start - lead, end),
+                        boundary_flow=edge_flow(field, start - lead, end),
+                        wind=None if tide_only else wind_function,
+                        spinup_s=lead,
+                        **solver_options,
+                    )
+                )
+                log(f"  nested grid done in {_time.time() - began:.0f} s")
+            field = NestedField(field, inner)
         if tide_only:
             factors = ["tide", "coastline", "depths"]
             description = "venue physics model, tide only"

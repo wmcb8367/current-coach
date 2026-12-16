@@ -246,6 +246,102 @@ def edge_flow(
     return at
 
 
+def edge_level(
+    model, start: float, end: float, sample_s: float = 900.0
+) -> Callable[[np.ndarray, np.ndarray], Callable[[float], np.ndarray]]:
+    """A wider run's water level along a nested grid's open edges, for :func:`simulate`'s ``boundary``.
+
+    ``model`` has ``level(lat, lon, time)``, as a :class:`GriddedField` with
+    its levels kept does. Edge cells it does not reach take the level of the
+    nearest cell it does.
+    """
+    times = np.arange(start, end + sample_s, sample_s)
+
+    def at(lat, lon):
+        lat, lon = np.atleast_1d(lat).astype(float), np.atleast_1d(lon).astype(float)
+        grid_t, grid_k = np.meshgrid(times, np.arange(lat.size), indexing="ij")
+        level = model.level(lat[grid_k], lon[grid_k], grid_t)
+        good = ~np.isnan(level).any(axis=0)
+        if not good.any():
+            raise ValueError("the wider run reaches none of the nested grid's open edges")
+        x, y = to_xy(lat, lon, float(lat.mean()), float(lon.mean()))
+        nearest = cKDTree(np.column_stack([x[good], y[good]])).query(np.column_stack([x, y]))[1]
+        level = level[:, good][:, nearest]
+
+        def height(t: float):
+            k = min(max((t - times[0]) / sample_s, 0.0), times.size - 1.000001)
+            i = int(k)
+            w = k - i
+            return (1 - w) * level[i] + w * level[i + 1]
+
+        return height
+
+    return at
+
+
+class NestedField:
+    """A venue run with finer runs nested inside it: the finer one wherever it reaches.
+
+    Each nest is a :class:`GriddedField` on a finer grid over part of the
+    venue, driven at its edges by the venue run. Within ``blend_m`` of a
+    nest's edge the two are blended, so the map shows no seam; further in
+    the nest alone answers, and outside every nest the venue run does.
+    """
+
+    def __init__(self, outer: GriddedField, nests: Sequence[GriddedField], blend_m: float = 1000.0):
+        self.outer = outer
+        self.nests = list(nests)
+        self.blend_m = float(blend_m)
+        self.grid = outer.grid
+        self.times = outer.times
+
+    @property
+    def lat0(self) -> float:
+        return self.outer.lat0
+
+    @property
+    def lon0(self) -> float:
+        return self.outer.lon0
+
+    def _weight(self, nest: GriddedField, lat, lon) -> np.ndarray:
+        g = nest.grid
+        x, y = to_xy(lat, lon, g.lat0, g.lon0)
+        ny, nx = g.shape
+        inside = np.minimum.reduce([x - g.x0, g.x0 + g.dx * (nx - 1) - x, y - g.y0, g.y0 + g.dx * (ny - 1) - y])
+        return np.clip(inside / self.blend_m, 0.0, 1.0) if self.blend_m > 0 else (inside >= 0).astype(float)
+
+    def _combine(self, values, lat, lon, outer):
+        lat, lon = np.broadcast_arrays(np.asarray(lat, dtype=float), np.asarray(lon, dtype=float))
+        result = list(outer)
+        for nest, inner in zip(self.nests, values):
+            w = self._weight(nest, lat, lon)
+            for k in range(len(result)):
+                fine = inner[k]
+                both = np.isfinite(fine) & np.isfinite(result[k])
+                only_fine = np.isfinite(fine) & ~np.isfinite(result[k]) & (w > 0)
+                mixed = np.where(both, w * np.where(both, fine, 0.0) + (1 - w) * np.where(both, result[k], 0.0), result[k])
+                # Water the venue grid has as land but the nest resolves (a narrow channel) takes the nest's answer.
+                result[k] = np.where(only_fine, fine, mixed)
+        return tuple(result)
+
+    def velocity(self, lat, lon, time):
+        outer = self.outer.velocity(lat, lon, time)
+        return self._combine([nest.velocity(lat, lon, time) for nest in self.nests], lat, lon, outer)
+
+    def level(self, lat, lon, time):
+        outer = (self.outer.level(lat, lon, time),)
+        return self._combine([(nest.level(lat, lon, time),) for nest in self.nests], lat, lon, outer)[0]
+
+    def rate(self, lat, lon, time, half_window_s: float = 900.0):
+        time = np.asarray(time, dtype=float)
+        lo = np.maximum(time - half_window_s, self.times[0])
+        hi = np.minimum(time + half_window_s, self.times[-1])
+        u0, v0 = self.velocity(lat, lon, lo)
+        u1, v1 = self.velocity(lat, lon, hi)
+        span = np.where(hi > lo, hi - lo, np.nan)
+        return (u1 - u0) / span, (v1 - v0) / span
+
+
 # ---------------------------------------------------------------- harmonics
 
 

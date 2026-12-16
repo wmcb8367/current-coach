@@ -158,3 +158,66 @@ def test_a_flather_edge_brings_the_outside_current_in():
     u, _ = sw.centre_velocity()
     assert np.nanmean(u[2, 10:-10]) == pytest.approx(0.3, abs=0.02)
     assert np.nanstd(u[2, 10:-10]) < 0.02
+
+
+# ------------------------------------------------------------- wetting and drying
+
+
+def _sloping_beach(drying=True):
+    # 30 cells of 100 m from 4 m deep at the west to a bank 0.3 m above mean sea level at the east.
+    nx = 30
+    bed = np.linspace(4.0, -0.3, nx)
+    depth = np.tile(bed, (3, 1))
+    depth[0, :] = depth[-1, :] = 0.0
+    depth[:, -1] = 0.0
+    grid = Grid(25.0, -80.0, 0.0, 0.0, 100.0, np.where(depth > 0, depth, 0.05))
+    grid.depth[0, :] = grid.depth[-1, :] = grid.depth[:, -1] = 0.0
+    return grid, bed
+
+
+def test_drying_keeps_still_water_still():
+    grid, _ = _sloping_beach()
+    solver = ShallowWater(grid, open_boundary=False, drying=True, min_depth=0.05)
+    solver.run(3600.0)
+    assert np.abs(solver.eta).max() == 0.0 and np.abs(solver.u).max() == 0.0
+
+
+def test_drying_flats_empty_and_fill_without_losing_water():
+    grid, _ = _sloping_beach()
+    solver = ShallowWater(grid, manning=0.03, open_boundary=False, drying=True, min_depth=0.05, coriolis=False)
+    x = np.arange(grid.shape[1])
+    # Water heaped 0.5 m at the deep end and 0.5 m low over the flats: it must run up the beach and back.
+    solver.eta[:] = np.where(solver.interior, np.maximum(0.5 * np.cos(np.pi * x / 29.0)[None, :], -solver.h), 0.0)
+    before = solver.volume()
+    lowest = np.inf
+    for _ in range(40):
+        solver.run(solver.time + 300.0)
+        total = (solver.h + solver.eta)[solver.interior]
+        lowest = min(lowest, total.min())
+        assert np.isfinite(solver.u).all()
+    assert lowest >= -1e-9
+    assert solver.volume() == pytest.approx(before, rel=1e-6)
+
+
+def test_drying_lets_a_channel_through_a_flat_carry_the_flow():
+    # A 3 km flat 0.3 m deep cut by one 4 m channel, with the sea on both sides at different levels:
+    # with drying the flow crowds into the channel; deepened to 2 m the flat carries nearly as much.
+    ny, nx, dx = 21, 30, 100.0
+    depth = np.full((ny, nx), 0.3)
+    depth[:, :3] = depth[:, -3:] = 6.0
+    depth[9:12, :] = 4.0
+    depth[0, :] = depth[-1, :] = 0.0
+    grid = Grid(25.0, -80.0, 0.0, 0.0, dx, depth)
+    speeds = {}
+    for drying in (False, True):
+        solver = ShallowWater(grid, manning=0.03, drying=drying, min_depth=0.05 if drying else 2.0, coriolis=False)
+        cols = np.nonzero(solver.boundary_cells)[1]
+        solver.set_boundary(lambda t, cols=cols: np.where(cols == 0, 0.1, -0.1))
+        solver.start(0.0, ramp_s=1800.0)
+        solver.run(4 * 3600.0)
+        u, _ = solver.centre_velocity()
+        speeds[drying] = (np.abs(u[10, 10:20]).mean(), np.abs(u[4, 10:20]).mean())
+    channel, flat = speeds[True]
+    old_channel, old_flat = speeds[False]
+    assert channel > 4 * flat
+    assert old_channel < 2 * old_flat
