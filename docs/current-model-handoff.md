@@ -51,7 +51,7 @@ established. Errors are mean vector errors in knots (kn) unless stated.
 | #8 | `claude/project-thread-2oejn0` | merged 8 Dec | Hong Kong depths from Admiralty chart 937: `model/data/hong-kong/admiralty-937-soundings.csv` |
 | #9 | `claude/project-thread-1f8mqf` | merged 8 Dec | this handoff document, `AGENTS.md`, `CLAUDE.md` |
 | #11 | `claude/project-thread-g2mf9j` | merged 16 Dec | Long Beach venue, `bluetopo.py`, `--walls` |
-| (next) | `claude/project-thread-rws9pz` | open | Stiltsville / Safety Valve: wetting and drying, nested grids, BlueTopo and a 100 m map at Miami |
+| #13 | `claude/project-thread-rws9pz` | open | Stiltsville / Safety Valve: wetting and drying, nested grids, BlueTopo and a 100 m map at Miami |
 
 Everything above is on `main`. Cape Canaveral (third venue, 11 Dec 2026)
 is in a pull request from branch `claude/project-thread-awzvqb`; see
