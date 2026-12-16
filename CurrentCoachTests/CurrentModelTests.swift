@@ -278,7 +278,9 @@ struct CurrentMapDrawingTests {
             system.step(frame: frame, bounds: bounds, dt: 0.1, cellsPerSecond: (x: 2, y: 2))
         }
         for particle in system.particles {
-            #expect(particle.trail.count <= CurrentParticleSystem.trailLength)
+            if let head = particle.trail.last, let tail = particle.trail.first {
+                #expect(head.t - tail.t <= CurrentParticleSystem.trailSeconds + 1e-9)
+            }
             for point in particle.trail {
                 #expect(point.x >= 1 && point.x <= 6 && point.y >= 1 && point.y <= 4)
             }
@@ -293,6 +295,44 @@ struct CurrentMapDrawingTests {
             second.step(frame: frame, bounds: bounds, dt: 0.1, cellsPerSecond: (x: 2, y: 2))
         }
         #expect(first.particles == second.particles)
+    }
+
+    @Test("A tail covers the same time and length whatever the frame rate, and fades towards its end")
+    func tailsAreShortAndFade() throws {
+        // Water everywhere, flowing east at 0.25 m/s: half a cell a second at 2 cells per m/s.
+        let plane = 6 * 8
+        let frame = CurrentFrame(rows: 6, cols: 8, u: [Float](repeating: 0.25, count: plane), v: [Float](repeating: 0, count: plane))
+        let bounds = CurrentParticleSystem.Bounds(minX: 0, maxX: 7, minY: 0, maxY: 5)
+        func tailLengths(fps: Double) -> [Double] {
+            var system = CurrentParticleSystem(count: 40, seed: 9)
+            for _ in 0..<Int(fps * 1.2) {
+                system.step(frame: frame, bounds: bounds, dt: 1 / fps, cellsPerSecond: (x: 2, y: 2))
+            }
+            return system.particles.compactMap { particle in
+                guard particle.age >= CurrentParticleSystem.trailSeconds, particle.age < particle.life * 0.5,
+                      let head = particle.trail.last, let tail = particle.trail.first else { return nil }
+                return head.x - tail.x
+            }
+        }
+        // 0.4 seconds at half a cell a second: a fifth of a cell, at 30, 60 or 120 frames a second.
+        for fps in [30.0, 60.0, 120.0] {
+            let lengths = tailLengths(fps: fps)
+            #expect(!lengths.isEmpty)
+            for length in lengths { #expect(abs(length - 0.2) < 0.01) }
+        }
+        // At 120 frames a second a tail keeps a point every thirtieth of a second, not every frame.
+        var system = CurrentParticleSystem(count: 10, seed: 4)
+        for _ in 0..<120 { system.step(frame: frame, bounds: bounds, dt: 1 / 120, cellsPerSecond: (x: 2, y: 2)) }
+        for particle in system.particles { #expect(particle.trail.count <= 15) }
+
+        // Bright at the head, nothing at the far end of a full tail.
+        let particle = try #require(system.particles.first { $0.age >= CurrentParticleSystem.trailSeconds && $0.strength > 0.5 })
+        let head = try #require(particle.trail.last)
+        let tail = try #require(particle.trail.first)
+        #expect(close(particle.brightness(at: head), particle.strength))
+        #expect(particle.brightness(at: tail) < 0.01)
+        let middle = particle.trail[particle.trail.count / 2]
+        #expect(particle.brightness(at: middle) > 0 && particle.brightness(at: middle) < particle.strength)
     }
 
     @Test("No streak is dropped on land")

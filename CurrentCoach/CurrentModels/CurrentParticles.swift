@@ -2,8 +2,14 @@ import Foundation
 
 /// The moving streaks that show which way the water goes and how fast:
 /// each one is dropped on the water at random, carried by the current for
-/// a few seconds, and leaves a short tail. Positions are in grid
-/// coordinates (columns from the west edge, rows from the south edge).
+/// a few seconds, and leaves a short tail that fades away behind it, the way
+/// windy.com draws wind. Positions are in grid coordinates (columns from the
+/// west edge, rows from the south edge).
+///
+/// The tail covers a fixed time, `trailSeconds`, not a fixed number of
+/// frames, so it is as long on a 120 Hz screen as on a 30 Hz one, and its
+/// length on screen is the distance the water covers in that time: short in
+/// a weak stream, longer in a strong one.
 ///
 /// Given the coastline, no streak goes ashore: one that meets the land
 /// runs along the shore, and one with nowhere to go fades out where it is.
@@ -11,6 +17,8 @@ struct CurrentParticleSystem: Sendable {
     struct Point: Sendable, Equatable {
         var x: Double
         var y: Double
+        /// The streak's age, in seconds, when it was here.
+        var t: Double = 0
     }
 
     struct Particle: Sendable, Equatable {
@@ -24,6 +32,14 @@ struct CurrentParticleSystem: Sendable {
             let share = age / life
             return max(0, min(1, min(share / 0.15, (1 - share) / 0.3)))
         }
+
+        /// How bright the tail is at `point`: full at the head, falling to
+        /// nothing at its far end, times `strength`.
+        func brightness(at point: Point) -> Double {
+            guard let head = trail.last else { return 0 }
+            let share = 1 - (head.t - point.t) / CurrentParticleSystem.trailSeconds
+            return strength * max(0, min(1, share))
+        }
     }
 
     /// The part of the grid the streaks live in, usually what is on screen.
@@ -36,7 +52,11 @@ struct CurrentParticleSystem: Sendable {
         var isEmpty: Bool { !(maxX > minX && maxY > minY) }
     }
 
-    static let trailLength = 14
+    /// How far back in time a tail reaches.
+    static let trailSeconds = 0.4
+    /// How often a tail keeps a point. Between two kept points the head
+    /// moves on every frame, so the motion is as smooth as the screen.
+    static let sampleSeconds = 1.0 / 30.0
 
     private(set) var particles: [Particle]
     private var random: SplitMix64
@@ -83,7 +103,7 @@ struct CurrentParticleSystem: Sendable {
                     x: head.x + velocity.u * cellsPerSecond.x * dt,
                     y: head.y + velocity.v * cellsPerSecond.y * dt
                 )
-                let next: Point
+                var next: Point
                 if let free = Self.held(from: head, to: wanted, coast: coast, side: index % 2 == 0 ? -1 : 1) {
                     next = free
                 } else {
@@ -94,11 +114,9 @@ struct CurrentParticleSystem: Sendable {
                 if next.x < bounds.minX || next.x > bounds.maxX || next.y < bounds.minY || next.y > bounds.maxY {
                     alive = false
                 } else {
-                    particle.trail.append(next)
-                    if particle.trail.count > Self.trailLength {
-                        particle.trail.removeFirst(particle.trail.count - Self.trailLength)
-                    }
                     particle.age += dt
+                    next.t = particle.age
+                    Self.extend(&particle.trail, to: next)
                 }
             } else {
                 alive = false
@@ -107,6 +125,29 @@ struct CurrentParticleSystem: Sendable {
                 particle = drop(frame: frame, bounds: bounds, coast: coast)
             }
             particles[index] = particle
+        }
+    }
+
+    /// Moves the head of a tail to `head`, keeping a point behind it every
+    /// `sampleSeconds`, and cuts the tail to `trailSeconds`. The far end is
+    /// cut partway along its last piece, so the tail shortens smoothly
+    /// rather than a piece at a time.
+    static func extend(_ trail: inout [Point], to head: Point) {
+        let count = trail.count
+        if count >= 2, head.t - trail[count - 2].t < sampleSeconds {
+            trail[count - 1] = head
+        } else {
+            trail.append(head)
+        }
+        let cutoff = head.t - trailSeconds
+        var drop = 0
+        while trail.count - drop > 2, trail[drop + 1].t <= cutoff { drop += 1 }
+        if drop > 0 { trail.removeFirst(drop) }
+        if trail.count >= 2, trail[0].t < cutoff {
+            let a = trail[0]
+            let b = trail[1]
+            let share = b.t > a.t ? (cutoff - a.t) / (b.t - a.t) : 1
+            trail[0] = Point(x: a.x + share * (b.x - a.x), y: a.y + share * (b.y - a.y), t: cutoff)
         }
     }
 

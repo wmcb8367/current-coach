@@ -19,11 +19,12 @@ final class CurrentParticleEngine: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         if system.particles.count != count { system.resize(to: count) }
-        // After a pause (the tab was away) carry on smoothly rather than jumping.
+        // After a pause (the tab was away, or a frame was missed) carry on
+        // smoothly rather than jumping.
         let elapsed = lastTick.map { now.timeIntervalSince($0) } ?? 0
         lastTick = now
         if elapsed > 0 {
-            system.step(frame: frame, bounds: bounds, dt: min(elapsed, 0.1), cellsPerSecond: cellsPerSecond, coast: coast)
+            system.step(frame: frame, bounds: bounds, dt: min(elapsed, 0.05), cellsPerSecond: cellsPerSecond, coast: coast)
         }
         return system.particles
     }
@@ -71,27 +72,40 @@ struct CurrentFieldOverlay: View {
     let showStreaks: Bool
     let engine: CurrentParticleEngine
 
+    /// How many steps of brightness a tail is drawn in, from faint to full.
+    private static let shades = 12
+
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: frame == nil || !showStreaks)) { timeline in
-            Canvas { context, size in
-                draw(in: &context, size: size, now: timeline.date)
+        ZStack {
+            // The colour changes only when the map moves or the hour does,
+            // so it is drawn apart from the streaks, not again every frame.
+            Canvas { context, _ in
+                drawColour(in: &context)
+            }
+            // The streaks move on every frame the screen shows (60 or more a
+            // second), each by the time that has really passed since the last.
+            TimelineView(.animation(paused: frame == nil || !showStreaks)) { timeline in
+                Canvas { context, size in
+                    drawStreaks(in: &context, size: size, now: timeline.date)
+                }
             }
         }
         .allowsHitTesting(false)
     }
 
-    private func draw(in context: inout GraphicsContext, size: CGSize, now: Date) {
-        guard let box, let grid, box.width > 2, box.height > 2 else { return }
-        if let image, image.width > 1, image.height > 1 {
-            // Pixel centres sit on the grid's edges, so the picture overhangs by half a pixel.
-            let halfX = box.width / CGFloat(image.width - 1) / 2
-            let halfY = box.height / CGFloat(image.height - 1) / 2
-            context.draw(
-                Image(decorative: image, scale: 1).interpolation(.medium),
-                in: box.insetBy(dx: -halfX, dy: -halfY)
-            )
-        }
-        guard showStreaks, let frame else { return }
+    private func drawColour(in context: inout GraphicsContext) {
+        guard let box, box.width > 2, box.height > 2, let image, image.width > 1, image.height > 1 else { return }
+        // Pixel centres sit on the grid's edges, so the picture overhangs by half a pixel.
+        let halfX = box.width / CGFloat(image.width - 1) / 2
+        let halfY = box.height / CGFloat(image.height - 1) / 2
+        context.draw(
+            Image(decorative: image, scale: 1).interpolation(.medium),
+            in: box.insetBy(dx: -halfX, dy: -halfY)
+        )
+    }
+
+    private func drawStreaks(in context: inout GraphicsContext, size: CGSize, now: Date) {
+        guard showStreaks, let frame, let box, let grid, box.width > 2, box.height > 2 else { return }
         let visible = box.intersection(CGRect(origin: .zero, size: size))
         guard !visible.isNull, visible.width > 2, visible.height > 2 else { return }
 
@@ -103,12 +117,14 @@ struct CurrentFieldOverlay: View {
             minY: Double((box.maxY - visible.maxY) / box.height) * rows,
             maxY: Double((box.maxY - visible.minY) / box.height) * rows
         )
-        // Half a knot crosses a twentieth of the visible water each second,
-        // whatever the zoom, so weak and strong streams both read at a glance.
+        // Half a knot crosses a thirtieth of the visible water each second,
+        // whatever the zoom: the speed reads from how fast a streak moves,
+        // and with tails of 0.4 seconds even a strong stream draws short ones.
         let metres = grid.metresPerCell
         let visibleMetres = (bounds.maxY - bounds.minY) * metres.y
-        let timeScale = 0.05 * visibleMetres / (0.5 / CurrentVector.knotsPerMetrePerSecond)
-        let count = min(1400, max(120, Int(visible.width * visible.height / 450)))
+        let timeScale = (1.0 / 30.0) * visibleMetres / (0.5 / CurrentVector.knotsPerMetrePerSecond)
+        // Short tails need more of them to fill the water.
+        let count = min(1500, max(150, Int(visible.width * visible.height / 400)))
         let particles = engine.advance(
             to: now,
             frame: frame,
@@ -118,27 +134,31 @@ struct CurrentFieldOverlay: View {
             coast: coast
         )
 
-        // Four shades from faint to bright: a streak fades in, then out.
-        var paths = [Path](repeating: Path(), count: 4)
+        // Each piece of a tail goes in the path of its brightness: bright at
+        // the head, fading to nothing at the far end, as on windy.com.
+        let shades = Self.shades
+        var paths = [Path](repeating: Path(), count: shades)
+        func place(_ point: CurrentParticleSystem.Point) -> CGPoint {
+            CGPoint(
+                x: box.minX + CGFloat(point.x / cols) * box.width,
+                y: box.maxY - CGFloat(point.y / rows) * box.height
+            )
+        }
         for particle in particles where particle.trail.count > 1 {
-            let shade = min(3, Int(particle.strength * 4))
-            var started = false
-            for point in particle.trail {
-                let place = CGPoint(
-                    x: box.minX + CGFloat(point.x / cols) * box.width,
-                    y: box.maxY - CGFloat(point.y / rows) * box.height
-                )
-                if started {
-                    paths[shade].addLine(to: place)
-                } else {
-                    paths[shade].move(to: place)
-                    started = true
+            var from = place(particle.trail[0])
+            for point in particle.trail.dropFirst() {
+                let to = place(point)
+                let shade = min(shades - 1, Int(particle.brightness(at: point) * Double(shades)))
+                if shade > 0 {
+                    paths[shade].move(to: from)
+                    paths[shade].addLine(to: to)
                 }
+                from = to
             }
         }
-        let style = StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)
-        for (shade, path) in paths.enumerated() {
-            context.stroke(path, with: .color(.white.opacity(0.16 + 0.22 * Double(shade))), style: style)
+        let style = StrokeStyle(lineWidth: 1.6, lineCap: .butt, lineJoin: .round)
+        for (shade, path) in paths.enumerated() where shade > 0 {
+            context.stroke(path, with: .color(.white.opacity(0.9 * (Double(shade) + 0.5) / Double(shades))), style: style)
         }
     }
 }
