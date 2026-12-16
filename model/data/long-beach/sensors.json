@@ -1,0 +1,1116 @@
+{
+ "lat": 33.72,
+ "lon": -118.18,
+ "made": "2026-12-15T23:22:37Z",
+ "sensors": [
+  {
+   "catalogue": "ndbc",
+   "id": "46273",
+   "name": "Torrey Pines Inner, CA (101)",
+   "lat": 32.93,
+   "lon": -117.274,
+   "measures": [
+    "other"
+   ],
+   "distance_km": 121.66378666976115,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "glofas",
+   "id": "33.875,-117.875",
+   "name": "river at 33.88 N -117.87 E (mean 53 m3/s)",
+   "lat": 33.875,
+   "lon": -117.87499,
+   "measures": [
+    "river"
+   ],
+   "distance_km": 33.03628448192411,
+   "history": true,
+   "extra": {
+    "mean_m3s": 53.40172043010753
+   }
+  },
+  {
+   "catalogue": "glofas",
+   "id": "33.875,-117.675",
+   "name": "river at 33.88 N -117.67 E (mean 52 m3/s)",
+   "lat": 33.875,
+   "lon": -117.67499,
+   "measures": [
+    "river"
+   ],
+   "distance_km": 49.745955051919275,
+   "history": true,
+   "extra": {
+    "mean_m3s": 51.92698924731183
+   }
+  },
+  {
+   "catalogue": "coops",
+   "id": "9410678",
+   "name": "Long Beach Fire Boat Pier",
+   "lat": 33.7478,
+   "lon": -118.2158,
+   "measures": [
+    "sea_level"
+   ],
+   "distance_km": 4.5293664759220365,
+   "history": true,
+   "extra": {
+    "kind": "waterlevels"
+   }
+  },
+  {
+   "catalogue": "coops",
+   "id": "9410660",
+   "name": "Los Angeles",
+   "lat": 33.72,
+   "lon": -118.272,
+   "measures": [
+    "sea_level"
+   ],
+   "distance_km": 8.508853032111425,
+   "history": true,
+   "extra": {
+    "kind": "waterlevels"
+   }
+  },
+  {
+   "catalogue": "ioc",
+   "id": "losa",
+   "name": "Los_Angeles_CA",
+   "lat": 33.719,
+   "lon": -118.272,
+   "measures": [
+    "sea_level"
+   ],
+   "distance_km": 8.50962911056835,
+   "history": true,
+   "extra": {
+    "country": "USA",
+    "sensor": "pwl"
+   }
+  },
+  {
+   "catalogue": "ioc",
+   "id": "losa2",
+   "name": "Los_Angeles_CA",
+   "lat": 33.719,
+   "lon": -118.272,
+   "measures": [
+    "sea_level"
+   ],
+   "distance_km": 8.50962911056835,
+   "history": true,
+   "extra": {
+    "country": "USA",
+    "sensor": "pwl"
+   }
+  },
+  {
+   "catalogue": "ioc",
+   "id": "sanm",
+   "name": "Santa_Monica_CA",
+   "lat": 34.008,
+   "lon": -118.5,
+   "measures": [
+    "sea_level"
+   ],
+   "distance_km": 43.572040512423875,
+   "history": true,
+   "extra": {
+    "country": "USA",
+    "sensor": null
+   }
+  },
+  {
+   "catalogue": "coops",
+   "id": "9410840",
+   "name": "Santa Monica",
+   "lat": 34.0083,
+   "lon": -118.5,
+   "measures": [
+    "sea_level"
+   ],
+   "distance_km": 43.59652857596335,
+   "history": true,
+   "extra": {
+    "kind": "waterlevels"
+   }
+  },
+  {
+   "catalogue": "ioc",
+   "id": "lajo",
+   "name": "La_Jolla_CA",
+   "lat": 32.867,
+   "lon": -117.258,
+   "measures": [
+    "sea_level"
+   ],
+   "distance_km": 127.82653685982416,
+   "history": true,
+   "extra": {
+    "country": "USA",
+    "sensor": "bwl"
+   }
+  },
+  {
+   "catalogue": "ioc",
+   "id": "lajo2",
+   "name": "La_Jolla_CA",
+   "lat": 32.867,
+   "lon": -117.258,
+   "measures": [
+    "sea_level"
+   ],
+   "distance_km": 127.82653685982416,
+   "history": true,
+   "extra": {
+    "country": "USA",
+    "sensor": "pwl"
+   }
+  },
+  {
+   "catalogue": "uhslc",
+   "id": "554",
+   "name": "La Jolla",
+   "lat": 32.8667,
+   "lon": -117.2567,
+   "measures": [
+    "sea_level"
+   ],
+   "distance_km": 127.93240354321433,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "uhslc",
+   "id": "569",
+   "name": "San Diego",
+   "lat": 32.7133,
+   "lon": -117.17330000000001,
+   "measures": [
+    "sea_level"
+   ],
+   "distance_km": 145.94587523980772,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ioc",
+   "id": "sand",
+   "name": "San_Diego_CA",
+   "lat": 32.713,
+   "lon": -117.173,
+   "measures": [
+    "sea_level"
+   ],
+   "distance_km": 145.98946946192663,
+   "history": true,
+   "extra": {
+    "country": "USA",
+    "sensor": "pwl"
+   }
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USL000PRJC1",
+   "name": "Long Beach Pier J",
+   "lat": 33.733,
+   "lon": -118.186,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 1.5483746435308947,
+   "history": true,
+   "extra": {
+    "elevation_m": 3.0
+   }
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "prjc1",
+   "name": "9410665 - Los Angeles Pier J, CA",
+   "lat": 33.733,
+   "lon": -118.186,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 1.5483746435308947,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "46256",
+   "name": "Long Beach Channel, CA (215)",
+   "lat": 33.7,
+   "lon": -118.201,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 2.952777134944853,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "pfxc1",
+   "name": "9410670 - Los Angeles Pier F, CA",
+   "lat": 33.747,
+   "lon": -118.215,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 4.41461985694087,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "pfdc1",
+   "name": "9410666 - Los Angeles Pier 400, CA",
+   "lat": 33.735,
+   "lon": -118.241,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 5.882655331893247,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USW00003157",
+   "name": "Long Beach Naval Stn",
+   "lat": 33.75,
+   "lon": -118.2333,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 5.951487248259998,
+   "history": true,
+   "extra": {
+    "elevation_m": 4.3
+   }
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "agxc1",
+   "name": "9410647 - Angels Gate, CA",
+   "lat": 33.716,
+   "lon": -118.246,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 6.120502044700745,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "psxc1",
+   "name": "9410692 - Los Angeles Pier S",
+   "lat": 33.768,
+   "lon": -118.226,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 6.824763391708067,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "baxc1",
+   "name": "9410691 - Los Angeles Badger Avenue Bridge",
+   "lat": 33.766,
+   "lon": -118.24,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 7.545897883682578,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USW00093113",
+   "name": "San Pedro Nas",
+   "lat": 33.75,
+   "lon": -118.2589,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 8.02242880649795,
+   "history": true,
+   "extra": {
+    "elevation_m": 13.1
+   }
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USL000OHBC1",
+   "name": "Los Angeles",
+   "lat": 33.72,
+   "lon": -118.272,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 8.508853032111425,
+   "history": true,
+   "extra": {
+    "elevation_m": 2.0
+   }
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "ohbc1",
+   "name": "9410660 - Los Angeles, CA",
+   "lat": 33.72,
+   "lon": -118.273,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 8.601340558844157,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USL000PFXC1",
+   "name": "Los Angeles Pier F",
+   "lat": 33.748,
+   "lon": -118.268,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 8.712849720274326,
+   "history": true,
+   "extra": {
+    "elevation_m": 3.0
+   }
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "pxac1",
+   "name": "9410690 - Los Angeles Berth 161, CA",
+   "lat": 33.764,
+   "lon": -118.265,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 9.257854137307332,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USW00023129",
+   "name": "Long Beach Daugherty Ap",
+   "lat": 33.8117,
+   "lon": -118.1472,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 10.637808724485131,
+   "history": true,
+   "extra": {
+    "elevation_m": 10.4
+   }
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USW00053141",
+   "name": "Los Alamitos Aaf",
+   "lat": 33.79,
+   "lon": -118.0519,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 14.171713844442461,
+   "history": true,
+   "extra": {
+    "elevation_m": 10.7
+   }
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "46253",
+   "name": "San Pedro South, CA (213)",
+   "lat": 33.576,
+   "lon": -118.182,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 16.013139628088663,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "46222",
+   "name": "San Pedro, CA (092)",
+   "lat": 33.614,
+   "lon": -118.314,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 17.108754679838572,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USW00003174",
+   "name": "Torrance",
+   "lat": 33.8033,
+   "lon": -118.3397,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 17.428232213967505,
+   "history": true,
+   "extra": {
+    "elevation_m": 29.6
+   }
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USW00003122",
+   "name": "Torrance Ap",
+   "lat": 33.8017,
+   "lon": -118.3419,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 17.507983667106224,
+   "history": true,
+   "extra": {
+    "elevation_m": 27.4
+   }
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USW00003166",
+   "name": "Fullerton Muni Ap",
+   "lat": 33.8717,
+   "lon": -117.9855,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 24.648807533762643,
+   "history": true,
+   "extra": {
+    "elevation_m": 26.2
+   }
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USW00003167",
+   "name": "Hawthorne Muni Ap",
+   "lat": 33.9236,
+   "lon": -118.3328,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 26.679184826124175,
+   "history": true,
+   "extra": {
+    "elevation_m": 16.8
+   }
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USW00093184",
+   "name": "Santa Ana John Wayne Ap",
+   "lat": 33.6797,
+   "lon": -117.8675,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 29.254371494383417,
+   "history": true,
+   "extra": {
+    "elevation_m": 13.1
+   }
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USW00023174",
+   "name": "Los Angeles Intl Ap",
+   "lat": 33.9381,
+   "lon": -118.3867,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 30.8654613204498,
+   "history": true,
+   "extra": {
+    "elevation_m": 29.6
+   }
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USW00093134",
+   "name": "Los Angeles Downtown/Usc",
+   "lat": 34.0236,
+   "lon": -118.2911,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 35.2826294629893,
+   "history": true,
+   "extra": {
+    "elevation_m": 54.6
+   }
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USP045115-1",
+   "name": "Losangeles",
+   "lat": 34.05,
+   "lon": -118.24,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 37.10995861522777,
+   "history": true,
+   "extra": {
+    "elevation_m": 87.0
+   }
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USP045115-2",
+   "name": "Losangeles",
+   "lat": 34.06,
+   "lon": -118.24,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 38.20976719133613,
+   "history": true,
+   "extra": {
+    "elevation_m": 89.0
+   }
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USW00023191",
+   "name": "Avalon Catalina Ap",
+   "lat": 33.4042,
+   "lon": -118.4144,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 41.289160120721775,
+   "history": true,
+   "extra": {
+    "elevation_m": 477.0
+   }
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USW00093197",
+   "name": "Santa Monica Muni Ap",
+   "lat": 34.0211,
+   "lon": -118.4472,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 41.58763632940891,
+   "history": true,
+   "extra": {
+    "elevation_m": 53.3
+   }
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USW00003165",
+   "name": "El Monte Emsu",
+   "lat": 34.0833,
+   "lon": -118.0333,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 42.60556288270782,
+   "history": true,
+   "extra": {
+    "elevation_m": 90.2
+   }
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USL000ICAC1",
+   "name": "Santa Monica Pier",
+   "lat": 34.008,
+   "lon": -118.5,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 43.572040512423875,
+   "history": true,
+   "extra": {
+    "elevation_m": 2.0
+   }
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "icac1",
+   "name": "9410840 - Santa Monica Pier",
+   "lat": 34.008,
+   "lon": -118.5,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 43.572040512423875,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "46221",
+   "name": "Santa Monica Bay, CA (028)",
+   "lat": 33.86,
+   "lon": -118.641,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 45.35705028604612,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USA00749169",
+   "name": "Pasadena",
+   "lat": 34.133,
+   "lon": -118.133,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 46.12778679177391,
+   "history": true,
+   "extra": {
+    "elevation_m": 231.0
+   }
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "46268",
+   "name": "Topanga Nearshore, CA (103)",
+   "lat": 34.022,
+   "lon": -118.578,
+   "measures": [
+    "wind",
+    "pressure",
+    "current",
+    "waves"
+   ],
+   "distance_km": 49.7782357529222,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USC00041194",
+   "name": "Burbank Valley Pump Plant",
+   "lat": 34.1866,
+   "lon": -118.348,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 54.148055920435226,
+   "history": true,
+   "extra": {
+    "elevation_m": 199.6
+   }
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "46285",
+   "name": "Capistrano Beach Nearshore, CA (284)",
+   "lat": 33.445,
+   "lon": -117.68,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 55.50105384874627,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USW00003180",
+   "name": "La Verne Brackett Fld",
+   "lat": 34.1,
+   "lon": -117.7833,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 55.90678251512126,
+   "history": true,
+   "extra": {
+    "elevation_m": 308.2
+   }
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USW00023152",
+   "name": "Burbank Glendale Pasadena Ap",
+   "lat": 34.1997,
+   "lon": -118.3656,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 56.01950476222297,
+   "history": true,
+   "extra": {
+    "elevation_m": 222.8
+   }
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USW00053175",
+   "name": "Corona Municipal Ap",
+   "lat": 33.8978,
+   "lon": -117.6025,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 56.9011401202078,
+   "history": true,
+   "extra": {
+    "elevation_m": 162.5
+   }
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USW00093136",
+   "name": "Mt Wilson",
+   "lat": 34.2333,
+   "lon": -118.0667,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 58.02462347336641,
+   "history": true,
+   "extra": {
+    "elevation_m": 1739.2
+   }
+  },
+  {
+   "catalogue": "ghcnh",
+   "id": "USW00003179",
+   "name": "Chino Ap",
+   "lat": 33.9756,
+   "lon": -117.625,
+   "measures": [
+    "wind",
+    "pressure",
+    "rain"
+   ],
+   "distance_km": 58.606630902212075,
+   "history": true,
+   "extra": {
+    "elevation_m": 193.9
+   }
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "46277",
+   "name": "Green Beach Offshore, CA (271)",
+   "lat": 33.336,
+   "lon": -117.659,
+   "measures": [
+    "wind",
+    "pressure",
+    "current",
+    "waves"
+   ],
+   "distance_km": 64.46262123386356,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "46275",
+   "name": "Red Beach Nearshore, CA (264)",
+   "lat": 33.291,
+   "lon": -117.501,
+   "measures": [
+    "wind",
+    "pressure",
+    "current",
+    "waves"
+   ],
+   "distance_km": 78.98657749282229,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "46025",
+   "name": "Santa Monica Basin - 33NM WSW of Santa Monica, CA",
+   "lat": 33.765,
+   "lon": -119.077,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 83.09010626212215,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "46224",
+   "name": "Oceanside Offshore, CA (045)",
+   "lat": 33.178,
+   "lon": -117.472,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 89.1453912098938,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "46274",
+   "name": "Leucadia Nearshore, CA (262)",
+   "lat": 33.062,
+   "lon": -117.314,
+   "measures": [
+    "wind",
+    "pressure",
+    "current",
+    "waves"
+   ],
+   "distance_km": 108.70710666527727,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "46225",
+   "name": "Torrey Pines Outer, CA (100)",
+   "lat": 32.933,
+   "lon": -117.391,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 114.15576205094914,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "46266",
+   "name": "Del Mar Nearshore, CA (153)",
+   "lat": 32.957,
+   "lon": -117.279,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 119.17837191100897,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "46258",
+   "name": "Mission Bay West, CA (220)",
+   "lat": 32.749,
+   "lon": -117.502,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 125.03510168725356,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "46254",
+   "name": "SCRIPPS Nearshore, CA (201)",
+   "lat": 32.868,
+   "lon": -117.267,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 127.18412142215091,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "ljac1",
+   "name": "9410230 - La Jolla, CA",
+   "lat": 32.867,
+   "lon": -117.257,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 127.8888618879047,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "ljpc1",
+   "name": "La Jolla, CA (073)",
+   "lat": 32.867,
+   "lon": -117.257,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 127.8888618879047,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "46251",
+   "name": "Santa Cruz Basin, CA (203)",
+   "lat": 33.769,
+   "lon": -119.565,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 128.1735559942096,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "46086",
+   "name": "SAN CLEMENTE BASIN - 27NM SE Of San Clemente Is, CA",
+   "lat": 32.504,
+   "lon": -118.029,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 135.9423979107654,
+   "history": true,
+   "extra": {}
+  },
+  {
+   "catalogue": "ndbc",
+   "id": "sdbc1",
+   "name": "9410170 - San Diego, CA",
+   "lat": 32.714,
+   "lon": -117.174,
+   "measures": [
+    "wind",
+    "pressure",
+    "waves"
+   ],
+   "distance_km": 145.8441556216743,
+   "history": true,
+   "extra": {}
+  }
+ ],
+ "unreachable": {}
+}

@@ -143,7 +143,11 @@ def build_grid(
         verdict = np.asarray(charted(cell_lat, cell_lon), dtype=float)
         water = np.where(np.isnan(verdict), water, verdict > 0.5)
         water = open_diagonals(water)
-    water = _open_water(water)
+    blocked = getattr(depth_source, "barriers", None)
+    if blocked is not None:
+        water = close_barriers(water, np.asarray(blocked(lat, lon, x0, y0, dx, ny, nx), dtype=bool))
+    else:
+        water = _open_water(water)
 
     # Fine tiles without soundings read zero over water, with specks of noise
     # below it. Trust their depths only where most of the water has one.
@@ -193,7 +197,38 @@ def with_closures(depth_source: Callable | None, closures: Sequence[tuple[float,
         return verdict
 
     depths.water = water
+    if getattr(depth_source, "barriers", None) is not None:
+        depths.barriers = depth_source.barriers
     return depths
+
+
+def keep_coast(source: Callable | None, wrapper: Callable) -> Callable:
+    """Give ``wrapper`` the coastline ``source`` knows: its ``water`` and its ``barriers``, where it has them."""
+    for name in ("water", "barriers"):
+        if getattr(source, name, None) is not None:
+            setattr(wrapper, name, getattr(source, name))
+    return wrapper
+
+
+def close_barriers(water: np.ndarray, blocked: np.ndarray) -> np.ndarray:
+    """Open water with the cells in ``blocked`` (breakwaters, moles, small islands) made land.
+
+    A wall narrower than a cell fills whole cells here, which can shut a
+    channel narrower than two cells (a harbour mouth between two jetties).
+    Water that only the walls cut off from the sea is let back in: the wall
+    cells beside it reopen until it joins the sea again, so a wall narrows
+    such a channel to a cell or so but never closes it.
+    """
+    before = _open_water(water)
+    blocked = blocked & before
+    after = _open_water(before & ~blocked)
+    for _ in range(50):
+        lost = before & ~blocked & ~after
+        if not lost.any():
+            break
+        blocked &= ~ndimage.binary_dilation(lost)
+        after = _open_water(before & ~blocked)
+    return after
 
 
 def open_diagonals(water: np.ndarray) -> np.ndarray:

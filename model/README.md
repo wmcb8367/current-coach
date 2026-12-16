@@ -312,6 +312,80 @@ at a quarter of the official strength with real depths, so the cause is not
 the depths there. The likely one is the harbour behind it: GEBCO has the Lei
 Yue Mun gap as land, which shuts the harbour's tide out of the channel.
 
+### Eighth round: Long Beach, a fourth venue, on survey depths
+
+Added 15 December 2026 (details, depth sources, sensors and how to move the
+box: [`data/long-beach/README.md`](data/long-beach/README.md)). Long Beach,
+California: the box (33.62 to 33.79 N, -118.31 to -118.05 E, 100 m cells)
+holds San Pedro Bay inside and outside the San Pedro, Middle and Long Beach
+breakwaters, where the 2028 Olympic sailing courses are planned, both
+harbour entrances and Alamitos Bay. Nightly at 02:20 UTC (18:20 Pacific).
+
+**Depths from NOAA BlueTopo** (new `bluetopo.py`, CLI `--bluetopo
+MSL_ABOVE_NAVD88`). BlueTopo is NOAA's grid of the surveys behind its charts
+(2 m inside the breakwaters and in the channels here, 4 m outside), public
+domain on AWS, each pixel labelled with its survey. It was chosen over the
+USGS CoNED 1 m topobathy (finer grid, but data only to 2014, before the
+port's recent deepening; at 100 m cells the grid spacing makes no
+difference), NOAA CUDEM (no tiles south of 36.75 N in California), the charts
+and GEBCO. 88% of the model's water cells come from surveys made since 2000
+(NOAA multibeam 2013 and 2018, Port of Long Beach 2020 to 2025, Army Corps
+2022 to 2026). The tiles are read without GDAL (`tifffile`, and UTM on the
+GRS 80 ellipsoid computed in the module, within 0.1 mm of PROJ), averaged to
+25 m blocks, then sampled at the cell centres; the charts stay underneath
+for the coastline and wherever BlueTopo has no data. Against the charts
+BlueTopo is 1 to 4 m deeper over most of the bay and more than 4 m deeper
+in the dredged channels.
+
+**Breakwaters and islands are closed** (asked for by the owner). A
+breakwater 30 to 60 m wide falls between cell centres, so the model let the
+sea through it. The chart reader now keeps shoreline constructions that are
+walls (breakwater, groyne, mole, training wall; not piers, not walls always
+under water) and land areas; `chart_depth_source(...).barriers` marks every
+cell a wall crosses and every land area under 3 km across that does not run
+off the chart's edge (the THUMS islands, Naples, the port's small islands),
+and `build_grid` closes them after joining corner-only channels (which
+would otherwise reopen a diagonal wall). Water the walls alone cut off from
+the sea is let back in through the wall cells beside it
+(`venue.close_barriers`), so a narrow harbour mouth narrows but never shuts.
+The published map's coastline draws them too. It is switched on per venue
+with `--walls` (Long Beach only): about 320 cells close here, Angels Gate
+stays about 6 cells wide and Queens Gate 5. At Miami it would take a cell
+off Government Cut's width, which the cut, already at half its predicted
+strength, cannot spare; Miami and Cape Canaveral are left as they were.
+
+**Scores, 13 and 14 December 2026** (10-minute values; the full publish ran
+end to end for both days, 26 minutes on four cores):
+
+| | BlueTopo (used) | charts only | GEBCO only | BlueTopo, no walls |
+|---|---|---|---|---|
+| level at Los Angeles 9410660 vs measured: corr / rms | 0.996 / 0.044 m | 0.996 / 0.044 m | gauge on land | 0.996 / 0.044 m |
+| level at Long Beach 9410678 vs measured: corr / rms | 0.996 / 0.046 m | 0.996 / 0.046 m | 0.996 / 0.044 m | 0.996 / 0.045 m |
+| tide range vs NOAA prediction, timing | 0.95, 6 min early | 0.95, 6 min early | | 0.95, 6 min early |
+| Queens Gate (lb0101) along the channel vs NOAA prediction: corr / rms, `venue-tide` | 0.68 / 0.08 kn | 0.68 / 0.08 kn | 0.68 / 0.08 kn | 0.70 / 0.07 kn |
+| the same, `venue-weather` | 0.54 / 0.07 kn | 0.54 / 0.07 kn | 0.57 / 0.06 kn | 0.50 / 0.06 kn |
+| mean speed inside the Long Beach breakwater, `venue-weather` | 0.05 kn | 0.05 kn | 0.04 kn | 0.06 kn |
+
+The weather model's water level is the best of any venue so far (no timing
+error, 4 to 5 cm rms against both gauges). The currents are the honest
+limit: **the tide moves San Pedro Bay at only 0.03 to 0.07 kn**, NOAA's own
+prediction at Queens Gate never passes 0.2 kn, and the depth source and the
+walls change point scores by a hundredth of a knot. What GEBCO and the
+terrain tiles get wrong is the shape of the water, not its strength: they
+close Alamitos Bay and the Los Angeles outer harbour (where the gauge
+stands). The current a sailor feels here will come from the wind and the
+coastal ocean (the Southern California Eddy, eddies off Palos Verdes),
+which the `global`, `day-ahead` and `wind` maps carry and which nothing
+measured here can score yet: **no current meter publishes in the venue**
+(the LA/LB PORTS current meters are not public; the nearest buoy with
+currents is Topanga, 50 km away). The SCCOOS HF radar surface currents (2 km
+grid, hourly) cover the whole bay and would be the right check; their
+servers (`hfrnet-tds.ucsd.edu`, `erddap.sccoos.org`) are not on this
+project's allowed hosts.
+
+Figure (shared with the owner, not committed):
+`current-model/long-beach-2026-12-15.png`.
+
 ### Seventh round: Cape Canaveral, a third venue
 
 Added 11 December 2026 as a third venue (details, chart cells and how to move

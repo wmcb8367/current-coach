@@ -58,7 +58,7 @@ from .models import LUNAR_DAY_S, ModelSuite
 from .physics import Grid
 from .sonarlog import read_sonar_log
 from .soundings import Soundings, depth_source_from_soundings, hk_predicted_tide, reduce_to_mean_sea_level
-from .venue import build_grid
+from .venue import build_grid, keep_coast
 from .wind import forecast_wind, gfs_wind
 
 SPINUP_S = 12 * 3600.0
@@ -75,6 +75,7 @@ def better_depths(
     cell_m: float = 50.0,
     reach_m: float = 1000.0,
     log: Callable[[str], None] | None = None,
+    walls: bool = False,
 ) -> Callable | None:
     """``base`` with charts laid over it, and the boats' own soundings over those.
 
@@ -85,6 +86,8 @@ def better_depths(
     the water level above mean sea level when they were recorded and
     ``transducer_m`` the depth of the transducer below the waterline; without
     ``level`` the logs are taken as depths below mean sea level already.
+    ``walls`` closes the charts' breakwaters and small islands in the grid
+    (see :func:`~currentmodel.charts.chart_depth_source`).
     """
     log = log or (lambda message: None)
     source = base
@@ -94,7 +97,7 @@ def better_depths(
 
         cells = read_charts(charts)
         log(f"depths from {len(cells)} chart cells: " + ", ".join(f"{c.name} 1:{c.scale:,}" for c in cells))
-        source = chart_depth_source(cells, source, mean_sea_level_above_datum_m, cell_m=cell_m, reach_m=reach_m)
+        source = chart_depth_source(cells, source, mean_sea_level_above_datum_m, cell_m=cell_m, reach_m=reach_m, walls=walls)
     logs = [read_sonar_log(path) for path in depth_logs]
     if logs:
         soundings = Soundings.join(logs)
@@ -105,10 +108,9 @@ def better_depths(
                 log(f"  {raw - len(soundings)} soundings left out: no time, or outside the tide series")
         log(f"depths from {len(soundings)} soundings in {len(logs)} logs")
         if len(soundings):
-            charted = getattr(source, "water", None)
+            under = source
             source = depth_source_from_soundings(soundings, source, cell_m=cell_m, reach_m=reach_m)
-            if charted is not None:
-                source.water = charted
+            keep_coast(under, source)
     return source
 
 
@@ -300,6 +302,9 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--depths", choices=("gebco", "tiles"), default="gebco", help="where water depths come from")
     parser.add_argument("--charts", nargs="*", default=[], help="electronic chart cells (.000), folders or zips of them, laid over those depths")
     parser.add_argument("--chart-datum", type=float, default=0.0, help="how far mean sea level is above the charts' datum, in metres")
+    parser.add_argument("--walls", action="store_true", help="close the charts' breakwaters, moles and small islands cell by cell")
+    parser.add_argument("--bluetopo", type=float, default=None, metavar="MSL_ABOVE_NAVD88",
+                        help="lay NOAA BlueTopo survey depths (US waters) over the charts; the value is how far mean sea level is above NAVD 88 there, in metres")
     parser.add_argument("--depth-logs", nargs="*", default=[], help="depth logs from the boats' own sounders (.sl2 .sl3 .gpx .csv .nmea)")
     parser.add_argument("--tide-station", default=None, help="Hong Kong Observatory tide station (TMW, QUB ...) to take the tide out of the logs with")
     parser.add_argument("--transducer", type=float, default=0.0, help="depth of the sounder's transducer below the waterline, in metres")
@@ -321,7 +326,15 @@ def main(argv: list[str] | None = None) -> None:
             level = _hk_tide(args.tide_station, args.depth_logs)
         elif args.depth_logs:
             say("no --tide-station: taking the depth logs as depths below mean sea level already")
-        refine = lambda base: better_depths(base, args.charts, args.chart_datum, args.depth_logs, level, args.transducer, cell_m=min(args.dx, 50.0), log=say)
+        refine = lambda base: better_depths(base, args.charts, args.chart_datum, args.depth_logs, level, args.transducer, cell_m=min(args.dx, 50.0), log=say, walls=args.walls)
+    if args.bluetopo is not None:
+        from .bluetopo import bluetopo_depth_source
+        from .publish import fetch_bluetopo
+
+        tiles = fetch_bluetopo(args.lat, args.lon, args.width_km * 1e3, args.height_km * 1e3, Path(args.cache or ".") / "bluetopo", log=say)
+        say(f"depths from {len(tiles)} BlueTopo tiles")
+        under = refine
+        refine = lambda base: bluetopo_depth_source(tiles, under(base) if under else base, args.bluetopo, block_m=min(args.dx, 50.0) / 2)
     suite, grid = build_suite(
         args.lat,
         args.lon,

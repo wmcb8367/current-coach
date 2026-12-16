@@ -88,7 +88,8 @@ from .dayahead import WIND_AVERAGE_S, WIND_FRACTION, WIND_SOURCES, assemble
 from .models import Blend, WindDrift
 from .variants import WindMemory
 from .shore import Shore
-from .venue import elevation
+from .venue import elevation, keep_coast
+from .geo import to_xy
 from .wind import forecast_wind
 
 HOUR_S = 3600.0
@@ -256,12 +257,14 @@ def unpack(data: bytes):
     return values[:, 0], values[:, 1]
 
 
-def water_mask(grid: MapGrid, detail: int = MASK_DETAIL, cache_dir: str | Path | None = None, charted=None) -> np.ndarray:
+def water_mask(grid: MapGrid, detail: int = MASK_DETAIL, cache_dir: str | Path | None = None, charted=None, barriers=None) -> np.ndarray:
     """Where the sea is, ``detail`` times finer than the map: True for water, row 0 the southernmost.
 
     From the same elevation tiles that give the physics model its coast
     (about 30 m at their finest), so the two agree; where ``charted(lat, lon)``
     (a chart depth source's ``water``) knows better, from the charts.
+    ``barriers`` (a chart depth source's ``barriers``) adds the breakwaters
+    and small islands, which are too narrow to show up otherwise.
     """
     lats = np.linspace(grid.south, grid.north, (grid.rows - 1) * detail + 1)
     lons = np.linspace(grid.west, grid.east, (grid.cols - 1) * detail + 1)
@@ -271,6 +274,16 @@ def water_mask(grid: MapGrid, detail: int = MASK_DETAIL, cache_dir: str | Path |
     if charted is not None:
         verdict = np.asarray(charted(lat, lon), dtype=float)
         water = np.where(np.isnan(verdict), water, verdict > 0.5)
+    if barriers is not None:
+        lat0, lon0 = 0.5 * (grid.south + grid.north), 0.5 * (grid.west + grid.east)
+        x, y = to_xy(lat, lon, lat0, lon0)
+        cell = float(min(np.diff(lats).min() * 111_195.0, np.diff(x[0]).min()))
+        x0, y0 = float(x.min()), float(y.min())
+        rows, columns = int(np.ceil((y.max() - y0) / cell)) + 1, int(np.ceil((x.max() - x0) / cell)) + 1
+        blocked = np.asarray(barriers(lat0, lon0, x0, y0, cell, rows, columns), dtype=bool)
+        row = np.clip(np.rint((y - y0) / cell).astype(int), 0, rows - 1)
+        column = np.clip(np.rint((x - x0) / cell).astype(int), 0, columns - 1)
+        water = water & ~blocked[row, column]
     return water
 
 
@@ -409,8 +422,19 @@ def issue_hour_utc(lon: float) -> int:
 
 
 def issued_for(day: str, lon: float) -> float:
-    """When the forecast for UTC day ``day`` is built: the venue's evening, on the UTC day before."""
-    return day_start(day) - DAY_S + issue_hour_utc(lon) * HOUR_S
+    """When the forecast for UTC day ``day`` is built: about 18:00 by the sun on the venue's evening before it.
+
+    East of about 90 degrees west that evening falls on the UTC day before
+    (Hong Kong 10:00, Miami 23:00). Further west it falls after midnight UTC
+    on ``day`` itself (Long Beach 02:00), since that UTC day holds the
+    venue's next afternoon and its sailing.
+    """
+    return day_start(day) - DAY_S + round(18.0 - lon / 15.0) * HOUR_S
+
+
+def next_forecast_day(now: float, lon: float) -> str:
+    """The first UTC day whose forecast is due at ``now``: the one :func:`issued_for` builds on this evening."""
+    return day_name(now - round(18.0 - lon / 15.0) * HOUR_S + DAY_S)
 
 
 def build_days(
@@ -532,6 +556,8 @@ def run(
     cache_dir: str | Path | None = None,
     log: Callable[[str], None] | None = None,
     charted_water: Callable | None = None,
+    charted_barriers: Callable | None = None,
+    depth_sources: Sequence[str] = (),
     **build_options,
 ) -> dict:
     """Build and publish a venue.
@@ -550,7 +576,7 @@ def run(
     mask = shore = None
     try:
         log("drawing the coastline")
-        coast = water_mask(grid, MASK_DETAIL, Path(cache_dir) / "tiles" if cache_dir else None, charted_water)
+        coast = water_mask(grid, MASK_DETAIL, Path(cache_dir) / "tiles" if cache_dir else None, charted_water, charted_barriers)
         mask, shore = pack_mask(coast, MASK_DETAIL), shore_for(grid, coast)
     except Exception as problem:  # the map still works without it, with a coarser shore
         log(f"  coastline not available ({problem})")
@@ -568,15 +594,16 @@ def run(
             kinds[day], issued[day] = "forecast", min(at, now)
     else:
         today = day_name(now)
-        ahead = [day_name(day_start(today) + DAY_S), day_name(day_start(today) + 2 * DAY_S)]
+        first = next_forecast_day(now, lon)
+        ahead = [first, day_name(day_start(first) + DAY_S)]
         old = target.get(f"{venue_id}/manifest.json")
         have = {entry["day"] for model in (json.loads(old)["models"] if old else []) for entry in model["days"]}
-        wanted = ([] if today in have else [today]) + ahead
+        wanted = ([] if today in have or today in ahead else [today]) + ahead
         log(f"building {', '.join(wanted)} from the forecasts in hand")
         files = build_days(lat, lon, width_m, height_m, wanted, grid, **common)
         for day in wanted:
-            kinds[day], issued[day] = ("analysis" if day == today else "forecast"), now
-    sources = (["NOAA electronic navigational charts (depths and coastline)"] if charted_water is not None else []) + (
+            kinds[day], issued[day] = ("analysis" if day == today and day not in ahead else "forecast"), now
+    sources = list(depth_sources) + (["NOAA electronic navigational charts (depths and coastline)"] if charted_water is not None else []) + (
         ["NOAA tidal current predictions"] if build_options.get("current_stations") else []
     )
     return publish(target, venue, manifest_for(venue, grid, files, kinds, issued, mask, sources), files, log, today=day_name(now))
@@ -602,19 +629,41 @@ def fetch_noaa_charts(cells: Sequence[str], folder: Path, log: Callable[[str], N
     return paths
 
 
-def depth_refiner(base, charts: Sequence[Path], datum_m: float, max_depth_m: float | None, cell_m: float, log=None):
-    """GEBCO with charts laid over it, capped at ``max_depth_m``; the charts' coastline is kept."""
+def fetch_bluetopo(lat: float, lon: float, width_m: float, height_m: float, folder: Path, log: Callable[[str], None] | None = None) -> list[Path]:
+    """NOAA BlueTopo survey tiles over the venue box (and a little beyond), finest first; kept in ``folder`` between runs."""
+    from .bluetopo import fetch_tiles, tile_scheme
+
+    reach_lat = 0.5 * height_m / 111_000.0 + 0.01
+    reach_lon = 0.5 * width_m / (111_000.0 * np.cos(np.radians(lat))) + 0.01
+    scheme = tile_scheme(folder)
+    return fetch_tiles(scheme, lat - reach_lat, lat + reach_lat, lon - reach_lon, lon + reach_lon, folder, log=log)
+
+
+def depth_refiner(
+    base, charts: Sequence[Path], datum_m: float, max_depth_m: float | None, cell_m: float, log=None,
+    bluetopo: Sequence[Path] = (), bluetopo_datum_m: float = 0.0, walls: bool = False,
+):
+    """GEBCO with charts laid over it, then BlueTopo's surveys over those, capped at ``max_depth_m``; the charts' coastline is kept.
+
+    ``bluetopo_datum_m`` is how far mean sea level is above BlueTopo's
+    datum (NAVD 88 on the US mainland); see :mod:`currentmodel.bluetopo`.
+    ``walls`` closes the charts' breakwaters and small islands.
+    """
     from .build import better_depths
 
-    source = better_depths(base, charts, datum_m, cell_m=cell_m, log=log) if charts else base
+    source = better_depths(base, charts, datum_m, cell_m=cell_m, log=log, walls=walls) if charts else base
+    if bluetopo:
+        from .bluetopo import bluetopo_depth_source
+
+        (log or print)(f"depths from {len(bluetopo)} BlueTopo tiles")
+        source = bluetopo_depth_source(bluetopo, source, bluetopo_datum_m, block_m=min(cell_m, 25.0))
     if source is None or max_depth_m is None:
         return source
 
     def capped(lat, lon):
         return np.minimum(np.asarray(source(lat, lon), dtype=float), max_depth_m)
 
-    if hasattr(source, "water"):
-        capped.water = source.water
+    keep_coast(source, capped)
     return capped
 
 
@@ -636,6 +685,10 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--charts", default=None,
                         help="free NOAA chart cells to lay over GEBCO's depths, comma separated (US5MIACC,...); fetched from charts.noaa.gov")
     parser.add_argument("--chart-datum", type=float, default=0.0, help="how far mean sea level is above the charts' datum, in metres")
+    parser.add_argument("--walls", action="store_true",
+                        help="close the charts' breakwaters, moles and small islands cell by cell (they are narrower than a cell, so water would pass)")
+    parser.add_argument("--bluetopo", type=float, default=None, metavar="MSL_ABOVE_NAVD88",
+                        help="lay NOAA BlueTopo survey depths (US waters) over the charts; the value is how far mean sea level is above NAVD 88 there, in metres")
     parser.add_argument("--max-depth", type=float, default=None,
                         help="cap the model's depths here (m): water deeper than this hardly matters to the venue and slows the run")
     parser.add_argument("--manning", type=float, default=None, help="bottom roughness of the venue physics model (Manning n; default 0.025)")
@@ -657,13 +710,20 @@ def main(argv: list[str] | None = None) -> None:
     days = [day.strip() for day in args.days.split(",") if day.strip()] if args.days else None
     extra = {}
     cells = [c.strip() for c in args.charts.split(",") if c.strip()] if args.charts else []
-    if cells or args.max_depth:
+    if cells or args.max_depth or args.bluetopo is not None:
         paths = fetch_noaa_charts(cells, Path(args.cache or ".") / "charts", log=print) if cells else []
         if paths:
             from .charts import chart_depth_source, read_charts
 
-            extra["charted_water"] = chart_depth_source(read_charts(paths), None, args.chart_datum, cell_m=min(args.dx, 50.0)).water
-        extra["refine_depths"] = lambda base: depth_refiner(base, paths, args.chart_datum, args.max_depth, min(args.dx, 50.0), print)
+            charted = chart_depth_source(read_charts(paths), None, args.chart_datum, cell_m=min(args.dx, 50.0), walls=args.walls)
+            extra["charted_water"], extra["charted_barriers"] = charted.water, getattr(charted, "barriers", None)
+        tiles = []
+        if args.bluetopo is not None:
+            tiles = fetch_bluetopo(args.lat, args.lon, args.width_km * 1000.0, args.height_km * 1000.0, Path(args.cache or ".") / "bluetopo", log=print)
+            extra["depth_sources"] = ["NOAA BlueTopo survey depths"]
+        extra["refine_depths"] = lambda base: depth_refiner(
+            base, paths, args.chart_datum, args.max_depth, min(args.dx, 50.0), print, bluetopo=tiles, bluetopo_datum_m=args.bluetopo or 0.0, walls=args.walls
+        )
     if args.closed:
         from .venue import with_closures
 

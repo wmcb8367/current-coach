@@ -95,3 +95,24 @@ def test_a_closed_gate_cuts_a_basin_off_from_the_sea(monkeypatch):
     assert not closed_grid.wet[pond].any()  # cut off at the lock, and dropped
     assert closed_grid.wet[x < 2900.0].all()  # the sea is untouched
     assert np.allclose(shut(*venue.to_latlon(-1000.0, 0.0, LAT0, LON0)), 20.0)
+
+
+def test_walls_close_cells_but_never_cut_water_off_from_the_sea():
+    from currentmodel.venue import close_barriers
+
+    water = np.ones((20, 20), dtype=bool)
+    wall = np.zeros_like(water)
+    wall[10, :15] = True  # a breakwater with a gap at the east end
+    after = close_barriers(water, wall)
+    assert not after[10, :15].any() and after[10, 15:].all()
+    assert after[15:].all()  # inside the breakwater is still sea, through the gap
+    # Two jetties narrower than a cell would close a harbour's mouth outright: the mouth is reopened.
+    water = np.zeros((20, 20), dtype=bool)
+    water[:8] = True  # the sea
+    water[8:12, 9:11] = True  # a channel two cells wide
+    water[12:18, 2:18] = True  # the harbour behind it, away from the grid's edges
+    jetties = np.zeros_like(water)
+    jetties[8:12, 9:11] = True
+    after = close_barriers(water, jetties)
+    assert after[12:18, 2:18].all()
+    assert after[8:12, 9:11].any()

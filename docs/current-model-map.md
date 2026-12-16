@@ -54,7 +54,7 @@ Everything under `CurrentModels/` uses Foundation only and is covered by
 `CurrentCoachTests/CurrentModelTests.swift`.
 
 When the server publishes more than one venue (Hong Kong, Miami, Cape
-Canaveral), a venue menu sits at the top right of the map; the choice is
+Canaveral, Long Beach), a venue menu sits at the top right of the map; the choice is
 remembered on the phone.
 
 The map zooms by pinch, and by the plus and minus buttons at its lower right, which halve or double the view; the third button brings the whole venue back.
