@@ -65,6 +65,7 @@ had been issued the evening before it.
 """
 
 from __future__ import annotations
+import hashlib
 
 import argparse
 import base64
@@ -513,7 +514,7 @@ def manifest_for(
             {
                 "id": info.id, "name": info.name, "summary": info.summary, "factors": list(info.factors),
                 "days": [
-                    {"day": day, "kind": kinds[day], "issued": int(issued[day]), "bytes": len(data)}
+                    {"day": day, "kind": kinds[day], "issued": int(issued[day]), "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
                     for day, data in sorted(files[info.id].items())
                 ],
             }
