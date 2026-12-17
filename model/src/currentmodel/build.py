@@ -133,6 +133,7 @@ def build_suite(
     issued_before: float | None = None,
     diagnostic_dir: str | Path | None = None,
     boundary_padding_s: float = 0.0,
+    spinup_s: float = SPINUP_S,
     **solver_options,
 ) -> tuple[ModelSuite, Grid]:
     """Build the models for the box centred on (lat, lon) from ``start`` to ``end`` (epoch seconds).
@@ -158,10 +159,15 @@ def build_suite(
     ``issued_before`` (epoch seconds) builds from what had been issued by
     then and nothing later: the way to test, after the fact, a prediction
     made the evening before.
+
+    ``spinup_s`` defaults to the unchanged 12-hour operational value. Diagnostic
+    experiments may extend it; forcing acquisition is extended consistently.
+    ``boundary_padding_s`` extends filter support, not solver initialization.
     """
     log = log or (lambda message: None)
     models = tuple(models)
     if boundary_padding_s < 0:raise ValueError("Boundary padding must be nonnegative")
+    if not np.isfinite(spinup_s) or spinup_s < 0:raise ValueError("Spin-up must be finite and nonnegative")
     cache = Path(cache_dir) if cache_dir else None
     source = stofs_module.Stofs(cache / "stofs" if cache else None)
     radius = 0.5 * float(np.hypot(width_m, height_m)) + MARGIN_M
@@ -186,7 +192,7 @@ def build_suite(
     if "global" in models or (edge_currents and physics):
         log("reading the global model's currents")
         global_currents = stofs_module.currents(
-            source, lat, lon, radius, start - (SPINUP_S + boundary_padding_s if edge_currents and physics else 0.0), end + boundary_padding_s, issued_before=issued_before
+            source, lat, lon, radius, start - (spinup_s + boundary_padding_s if edge_currents and physics else 0.0), end + boundary_padding_s, issued_before=issued_before
         )
     if "global" in models:
         suite.add("global", global_currents, ["tide", "wind", "air pressure"], "NOAA global ocean model (STOFS-2D-Global) as published")
@@ -199,12 +205,12 @@ def build_suite(
                 if kind == "gfs":
                     log("reading the wind from NOAA's weather model")
                     wind = gfs_wind(
-                        lat, lon, start - SPINUP_S, end, step_hours=1, cache_dir=cache / "gfs" if cache else None, issued_before=issued_before
+                        lat, lon, start - spinup_s, end, step_hours=1, cache_dir=cache / "gfs" if cache else None, issued_before=issued_before
                     )
                 else:
                     log("reading the wind from several weather models")
                     wind = forecast_wind(
-                        lat, lon, start - SPINUP_S, end, cache_dir=cache / "wind" if cache else None, issued_before=issued_before, log=log
+                        lat, lon, start - spinup_s, end, cache_dir=cache / "wind" if cache else None, issued_before=issued_before, log=log
                     )
             except Exception as problem:
                 log(f"  wind not available ({problem}); venue-weather runs without local wind")
@@ -213,13 +219,13 @@ def build_suite(
         if name not in models:
             continue
         log(f"reading the global model's {'tide' if tide_only else 'water level'} for the open edges")
-        levels = stofs_module.levels(source, lat, lon, radius, start - SPINUP_S - boundary_padding_s, end + boundary_padding_s, tide_only=tide_only, issued_before=issued_before)
+        levels = stofs_module.levels(source, lat, lon, radius, start - spinup_s - boundary_padding_s, end + boundary_padding_s, tide_only=tide_only, issued_before=issued_before)
         log(f"running the venue physics model: {name}")
         began = _time.time()
         flow = None
         if edge_currents:
             # For the tide-only model the global current is stripped to its tide, to match the tide-only level.
-            flow = edge_flow(global_currents, start - SPINUP_S - boundary_padding_s, end + boundary_padding_s, remove_mean_over_s=LUNAR_DAY_S if tide_only else None)
+            flow = edge_flow(global_currents, start - spinup_s - boundary_padding_s, end + boundary_padding_s, remove_mean_over_s=LUNAR_DAY_S if tide_only else None)
         field = simulate(
             grid,
             start,
@@ -228,7 +234,7 @@ def build_suite(
             boundary_flow=flow,
             wind=None if tide_only else wind_function,
             rivers=() if tide_only else rivers,
-            spinup_s=SPINUP_S,
+            spinup_s=spinup_s,
             diagnostic_dir=Path(diagnostic_dir)/name if diagnostic_dir is not None else None,
             **solver_options,
         )

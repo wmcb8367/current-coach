@@ -42,3 +42,25 @@ def test_diagnostic_capture_does_not_change_solver_result(tmp_path):
     assert np.allclose(a.u,b.u,equal_nan=True)
     assert (tmp_path/'forcing.npz').exists()
     assert np.allclose(GriddedField.load(tmp_path/'raw-field.npz').u,a.u,equal_nan=True)
+
+
+def test_spinup_request_extends_forcing_not_just_solver(monkeypatch):
+    from currentmodel import build
+    from types import SimpleNamespace
+    calls={}
+    def currents(source,lat,lon,radius,start,end,**kw):
+        calls['currents']=(start,end);return object()
+    def levels(source,lat,lon,radius,start,end,**kw):
+        calls['levels']=(start,end);return SimpleNamespace(at=lambda la,lo:lambda t:0)
+    def flow(data,start,end,**kw):
+        calls['filter']=(start,end);return lambda la,lo:lambda t:(0,0)
+    def simulate(grid,start,end,**kw):
+        calls['solver']=kw['spinup_s'];return SimpleNamespace(lat0=0,lon0=0)
+    monkeypatch.setattr(build,'build_grid',lambda *a,**k:object())
+    monkeypatch.setattr(build.stofs_module,'currents',currents)
+    monkeypatch.setattr(build.stofs_module,'levels',levels)
+    monkeypatch.setattr(build,'edge_flow',flow)
+    monkeypatch.setattr(build,'simulate',simulate)
+    build.build_suite(0,0,100,100,200000,210000,depth_source=None,wind=None,models=('venue-tide',),spinup_s=48*3600,boundary_padding_s=12*3600)
+    assert calls['currents']==calls['levels']==calls['filter']==(200000-60*3600,210000+12*3600)
+    assert calls['solver']==48*3600

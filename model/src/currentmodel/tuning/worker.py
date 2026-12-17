@@ -69,12 +69,12 @@ def build_readings(job, api, config):
     cutoff=datetime.fromisoformat(job['cutoff'].replace('Z','+00:00')).timestamp()
     for record in job['measurements']:
         drift=drift_from_app_record(record)
-        if drift is None or drift.time>=cutoff:
+        if drift is None or drift.time+drift.duration_s/2>cutoff:
             skipped['invalid-or-future']=skipped.get('invalid-or-future',0)+1;continue
         day=datetime.fromtimestamp(drift.time,timezone.utc).strftime('%Y-%m-%d');start=int(drift.time//86400)*86400
         features=[];reason=None
         for factor in config.factors:
-            eligible=[e for e in models.get(factor,{}).get('days',[]) if e['day']==day and e.get('kind')=='forecast' and e['issued']<=drift.time and (not archived or e['capturedAt']<=drift.time)]
+            eligible=[e for e in models.get(factor,{}).get('days',[]) if e['day']==day and e.get('kind')=='forecast' and e['issued']<=drift.time-drift.duration_s/2 and (not archived or e['capturedAt']<=drift.time-drift.duration_s/2)]
             entry=max(eligible,key=lambda e:(e['issued'],e.get('capturedAt',0),e.get('id',''))) if eligible else None
             # Forecast issuance must precede the observation. West-coast evening
             # runs can fall after UTC midnight; fitting still freezes each day.

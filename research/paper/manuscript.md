@@ -47,8 +47,10 @@ classes are explicitly stratified. Environmental observations include tidal
 levels, wind/pressure, HF radar, discharge, waves, bathymetry and prospective
 regional ocean products subject to verified coverage and availability.
 
-Data retain receipt and revision times. No historical measurement or revised
-forecast is silently substituted for information available at forecast issuance.
+The target data contract requires receipt and revision times. Legacy measurement
+snapshots do not yet expose all of this metadata; strict transfer evaluation is
+blocked until they do. No historical measurement or revised forecast may be
+silently substituted for information available at forecast issuance.
 Private participant observations remain outside the public repository; aggregate
 publication and data sharing require release review.
 
@@ -94,6 +96,13 @@ published. No multi-season or world-ranking conclusion is supported at this stag
 Initial controlled boundary/geometry runs are reproducible with
 `python -m currentmodel.research.benchmarks`. Their purpose is to distinguish
 water-level fit from transport sensitivity, not to calibrate Long Beach.
+
+A second synthetic experiment (`research.design`) examines temporal sampling of
+four tidal constituents and a local inertial oscillator. With normalized design
+columns, a month at one fixed solar hour is rank deficient. The tested varied-hour
+monthly design has condition number about 10, compared with about 94 for repeated
+two-hour daily windows. This is an idealized identifiability diagnostic, not an
+accuracy forecast, a power calculation, or a universal minimum sampling schedule.
 
 ## 7. Discussion and limitations
 

@@ -39,3 +39,26 @@ Further literature review is an explicit continuing task: coastal boundary
 conditions, tidal ellipses, drifter leeway, baroclinic/internal tides, estuarine
 exchange, conservative wetting/drying and hierarchical transfer. Do not add
 unread papers as evidence for a specific physical conclusion.
+
+## Further peer-reviewed methodological anchors
+
+Bibliographic details verified 16 December 2026; this is not yet a systematic
+literature review or an assertion that every finding transfers to these venues.
+
+- Paduan, J. D. & Washburn, L. (2013). High-Frequency Radar Observations of Ocean
+  Surface Currents. *Annual Review of Marine Science*, 5, 115–136.
+  https://doi.org/10.1146/annurev-marine-121211-172315
+  Relevance: radar sampling depth/footprint and independent current validation.
+- Talke, S. A. & Jay, D. A. (2020). Changing Tides: The Role of Natural and
+  Anthropogenic Factors. *Annual Review of Marine Science*, 12, 121–151.
+  https://doi.org/10.1146/annurev-marine-010419-010727
+  Relevance: geometry, friction and altered coastal/estuarine tidal response.
+- Roberts, D. R. et al. (2017). Cross-validation strategies for data with temporal,
+  spatial, hierarchical, or phylogenetic structure. *Ecography*, 40, 913–929.
+  https://doi.org/10.1111/ecog.02881
+  Relevance: blocked validation and avoiding optimistic correlated-sample scores.
+- Poulain, P.-M., Gerin, R., Mauri, E. & Pennel, R. (2009). Wind Effects on Drogued
+  and Undrogued Drifters in the Eastern Mediterranean. *Journal of Atmospheric
+  and Oceanic Technology*, 26, 1144–1156.
+  https://doi.org/10.1175/2008JTECHO618.1
+  Relevance: observation-object windage; coefficients are not imported untested.

@@ -35,8 +35,8 @@ measurement contrast. Monthly paper snapshots and quarterly milestone audits
 are part of this review, not additional daily noise.
 
 Exact host paths and automation IDs are private deployment details. The weekly
-instructions live beside the private runner; they explicitly name the gateway
-execution tools and include an initialization preflight so a missing file tool
+instructions live beside the private runner; they use the exposed read tool
+before its execution/process tools and include an initialization preflight so a missing file tool
 cannot masquerade as completed research. A failed preflight is a visible blocker.
 
 ## Result lifecycle
@@ -50,7 +50,8 @@ release must review historical aggregates as well. Ledger hashes alone are not
 a public reproducibility dataset.
 
 Private `paper-latest.md` combines the versioned methods draft with a generated
-results appendix. Public methods changes are reviewed in GitHub. Neither the
+results appendix, including separately recorded controlled experiments and negative
+results. Public methods changes are reviewed in GitHub. Neither the
 routine nor research PR automatically publishes the paper or changes app maps.
 The private worker's version manifest records code/registry hashes; installation
 and rollback retain the prior wheel and runner.

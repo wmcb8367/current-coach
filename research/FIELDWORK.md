@@ -52,3 +52,13 @@ for major neighboring constituents and often a month or longer for richer fits.
 A thousand noon readings cannot resolve missing early/late tidal phases. Near-term
 metadata and repeat locations are more valuable than asking for hundreds of
 unstructured drifts.
+
+## Synthetic sampling-design check
+
+`python -m currentmodel.research.design --out /private/research/design.json`
+compares an intercept plus sine/cosine M2, S2, K1, O1 and local inertial components
+at one fixed position. In this idealized design, a month sampled at one identical
+solar hour is rank deficient; changing sample hours improves conditioning.
+This does not establish a universal required sample count. It shows why varied
+times and repeat locations matter more than accumulating redundant readings.
+Do not concatenate different venues to manufacture a longer local harmonic record.

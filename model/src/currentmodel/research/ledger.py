@@ -51,19 +51,31 @@ def render(root,paper_source=None):
         if not tide.get('testDays'):blockers.append(f'{venue}: insufficient independent research test days')
         if research.get('status')=='unavailable':blockers.append(f"{venue}: research unavailable ({research.get('error','unknown')})")
         sections+=['',f'## {venue}',f"Run: `{r['runId']}`; dataset `{r['datasetHash']}`; code `{r['codeCommit']}`."]
+        oc=research.get('observationCoverage')
+        if oc:
+            sections.append(f"- Observation archive: {oc['validRecords']} valid records over {oc['localDays']} local days, independent of forecast-match availability. Missing metadata: {json.dumps(oc['missingMetadata'],sort_keys=True)}.")
         for name,m in models.items():
             v=m.get('matchedUnchangedMetrics',{});sections.append(f"- {name}: {v.get('count',0)} matched readings; vector RMSE {v.get('vectorRMSEKnots','not available')} kn; conditional direction sample {v.get('directionCount',0)}. Descriptive, not new-model validation.")
         residual=research.get('frozenResiduals',{}).get('models',{}).get('day-ahead',{})
         if residual:
-            sections.append('- Frozen same-day local correction (not next-day skill): '+json.dumps(residual,sort_keys=True))
+            sections.append('- Frozen same-day local correction (not next-day skill): '+ '; '.join(f"{name}: {m.get('count',0)} readings, {m['vectorRMSEKnots']:.4f} kn vector RMSE" for name,m in sorted(residual.items()) if m.get('vectorRMSEKnots') is not None))
         sections.append('- Promotion remains subject to explicit reviewed deployment and the stricter research protocol.')
     lines+=sections
+    experiments=[]
+    for p in sorted((root/'experiments').glob('*.json')):
+        e=json.loads(p.read_text());experiments.append(e)
+        lines+=['',f"## Experiment {e['id']}: {e['title']}",
+                f"Evidence class: **{e['evidenceClass']}**. Registered hypotheses: {', '.join(e['registryIds'])}.",
+                e['summary']]
+        lines += [f'- {x}' for x in e.get('findings',[])]
+        lines += [f'- Limitation: {x}' for x in e.get('limitations',[])]
+        lines += [f"- Evidence manifest SHA256: `{e['evidenceManifestHash']}`."]
     lines+=['','## Next evidence needed']+[f'- {x}' for x in blockers]
     lines+=['','## Missingness and limitations','- No automatic causal attribution; no extrapolation to unmeasured venues/seasons.','- Strict day-ahead and transfer experiments require source availability and compatible measurement metadata.','- New sensor availability is not evidence of improved current skill.']
     appendix='\n'.join(lines)+'\n';atomic(root/'results-latest.md',appendix)
     if paper_source:
         atomic(root/'paper-latest.md',Path(paper_source).read_text()+'\n\n---\n\n'+appendix)
-    status={'version':1,'updatedAt':datetime.now(timezone.utc).isoformat(),'runCount':len(runs),'venues':sorted(latest),'blockers':blockers,
+    status={'version':1,'updatedAt':datetime.now(timezone.utc).isoformat(),'runCount':len(runs),'experimentCount':len(experiments),'venues':sorted(latest),'blockers':blockers,
             'latestRunIds':{k:v['runId'] for k,v in latest.items()},'resultsSHA256':hashlib.sha256(appendix.encode()).hexdigest()}
     atomic(root/'status.json',json.dumps(status,indent=2));return status
 

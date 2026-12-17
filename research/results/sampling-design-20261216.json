@@ -1,0 +1,116 @@
+{
+  "status": "synthetic-only; known frequencies, one fixed location",
+  "scenarios": {
+    "two-hours-every-ten-minutes": {
+      "readings": 13,
+      "spanHours": 2.0,
+      "parameters": 11,
+      "rank": 10,
+      "conditionNumber": null,
+      "smallestSingularValue": 9.32462685974115e-17,
+      "columns": [
+        "mean",
+        "M2-cos",
+        "M2-sin",
+        "S2-cos",
+        "S2-sin",
+        "K1-cos",
+        "K1-sin",
+        "O1-cos",
+        "O1-sin",
+        "inertial-cos",
+        "inertial-sin"
+      ],
+      "warning": "A well-conditioned temporal design is necessary, not sufficient; noise, spatial movement, nonstationarity and physics remain."
+    },
+    "full-day-hourly": {
+      "readings": 25,
+      "spanHours": 24.0,
+      "parameters": 11,
+      "rank": 11,
+      "conditionNumber": 124136.0014603972,
+      "smallestSingularValue": 1.4066664613392799e-05,
+      "columns": [
+        "mean",
+        "M2-cos",
+        "M2-sin",
+        "S2-cos",
+        "S2-sin",
+        "K1-cos",
+        "K1-sin",
+        "O1-cos",
+        "O1-sin",
+        "inertial-cos",
+        "inertial-sin"
+      ],
+      "warning": "A well-conditioned temporal design is necessary, not sufficient; noise, spatial movement, nonstationarity and physics remain."
+    },
+    "month-same-hour-daily": {
+      "readings": 30,
+      "spanHours": 696.0,
+      "parameters": 11,
+      "rank": 10,
+      "conditionNumber": null,
+      "smallestSingularValue": 1.8233168954944016e-16,
+      "columns": [
+        "mean",
+        "M2-cos",
+        "M2-sin",
+        "S2-cos",
+        "S2-sin",
+        "K1-cos",
+        "K1-sin",
+        "O1-cos",
+        "O1-sin",
+        "inertial-cos",
+        "inertial-sin"
+      ],
+      "warning": "A well-conditioned temporal design is necessary, not sufficient; noise, spatial movement, nonstationarity and physics remain."
+    },
+    "month-two-hour-window-daily": {
+      "readings": 150,
+      "spanHours": 698.0,
+      "parameters": 11,
+      "rank": 11,
+      "conditionNumber": 94.14539278604434,
+      "smallestSingularValue": 0.022673490962538612,
+      "columns": [
+        "mean",
+        "M2-cos",
+        "M2-sin",
+        "S2-cos",
+        "S2-sin",
+        "K1-cos",
+        "K1-sin",
+        "O1-cos",
+        "O1-sin",
+        "inertial-cos",
+        "inertial-sin"
+      ],
+      "warning": "A well-conditioned temporal design is necessary, not sufficient; noise, spatial movement, nonstationarity and physics remain."
+    },
+    "month-varied-hours": {
+      "readings": 90,
+      "spanHours": 707.0,
+      "parameters": 11,
+      "rank": 11,
+      "conditionNumber": 10.041999693661552,
+      "smallestSingularValue": 0.1483343417570701,
+      "columns": [
+        "mean",
+        "M2-cos",
+        "M2-sin",
+        "S2-cos",
+        "S2-sin",
+        "K1-cos",
+        "K1-sin",
+        "O1-cos",
+        "O1-sin",
+        "inertial-cos",
+        "inertial-sin"
+      ],
+      "warning": "A well-conditioned temporal design is necessary, not sufficient; noise, spatial movement, nonstationarity and physics remain."
+    }
+  },
+  "interpretation": "Use repeated fixed locations across tidal phases and days. Records from different venues cannot simply be concatenated to resolve a single local tidal ellipse."
+}

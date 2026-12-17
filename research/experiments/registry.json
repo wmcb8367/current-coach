@@ -43,14 +43,14 @@
       "intervention": "Measured/regional current boundary; clamped control; boundary/domain perturbations",
       "requiredEvidence": "Boundary vectors, tide gauges, cross-section transport",
       "failureCriterion": "Reject unstable/nonconservative runs or current gains that degrade independent levels/transport",
-      "status": "synthetic-verified",
+      "status": "hindcast-tested",
       "priority": 1,
       "primaryMetric": "paired equal-local-day vector RMSE",
       "protocol": "research/PROTOCOL.md",
       "promotion": "never automatic",
       "registeredAt": "2026-12-17T00:22:03Z",
       "registrationClass": "development registration; previous Long Beach observations already seen",
-      "nextAction": "Execute controlled test or accumulate specified independent evidence; record all outcomes"
+      "nextAction": "Preserve private negative/inconclusive controls; extend forcing/geometry/spin-up checks and validate on new independent outings."
     },
     {
       "id": "P03",
@@ -60,14 +60,14 @@
       "intervention": "200/100/50m and nested mesh; min-depth, shoreline, wall, bathymetry uncertainty; fixed domain",
       "requiredEvidence": "Raw grid/forcing and independent entrance/current observations",
       "failureCriterion": "Do not call converged until matched physical geometry and phase/transport stabilize",
-      "status": "synthetic-verified",
+      "status": "hindcast-tested",
       "priority": 1,
       "primaryMetric": "paired equal-local-day vector RMSE",
       "protocol": "research/PROTOCOL.md",
       "promotion": "never automatic",
       "registeredAt": "2026-12-17T00:22:03Z",
       "registrationClass": "development registration; previous Long Beach observations already seen",
-      "nextAction": "Execute controlled test or accumulate specified independent evidence; record all outcomes"
+      "nextAction": "Preserve private negative/inconclusive controls; extend forcing/geometry/spin-up checks and validate on new independent outings."
     },
     {
       "id": "P04",
@@ -77,14 +77,14 @@
       "intervention": "Constituent transfer-function test; harmonic boundary; 12/24/48/72h spin-up/restarts",
       "requiredEvidence": "Long enough boundary records and resolved constituents",
       "failureCriterion": "Reject if only training fit improves or unresolved constituents become arbitrary",
-      "status": "planned",
+      "status": "hindcast-tested",
       "priority": 1,
       "primaryMetric": "paired equal-local-day vector RMSE",
       "protocol": "research/PROTOCOL.md",
       "promotion": "never automatic",
       "registeredAt": "2026-12-17T00:22:03Z",
       "registrationClass": "development registration; previous Long Beach observations already seen",
-      "nextAction": "Execute controlled test or accumulate specified independent evidence; record all outcomes"
+      "nextAction": "Preserve private negative/inconclusive controls; extend forcing/geometry/spin-up checks and validate on new independent outings."
     },
     {
       "id": "P05",
@@ -213,14 +213,14 @@
       "intervention": "Compare constituent-locked phase with latitude-dependent inertial rotation and mixed vectors across days",
       "requiredEvidence": "Multi-hour repeat locations, previous wind history, spring/neap coverage and independent surface/depth currents",
       "failureCriterion": "Reject causal claim when tide/inertial/weather predictors remain confounded or only a short arc is observed",
-      "status": "planned",
+      "status": "synthetic-verified",
       "priority": 2,
       "primaryMetric": "prospective vector RMSE plus phase coherence across days",
       "protocol": "research/PROTOCOL.md",
       "promotion": "never automatic",
       "registeredAt": "2026-12-17T00:22:03Z",
       "registrationClass": "development registration; observations already seen",
-      "nextAction": "Test distinguishability using longer phase coverage before fitting extra oscillators"
+      "nextAction": "Synthetic temporal identifiability check implemented; collect fixed-location phase coverage before real-data mechanism comparison."
     }
   ]
 }
