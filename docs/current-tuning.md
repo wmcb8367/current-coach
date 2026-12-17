@@ -66,3 +66,38 @@ Only `physics`, `tide`, `global`, and `wind` providers are allowed initially. Th
 Publisher manifest entries now carry SHA-256 hashes. The private backend captures blobs and version metadata before rolling publication; the app manifest can expire without deleting the archive. Training jobs marked `archiveRequired` page through private version metadata and fetch content-addressed binaries, checking hashes. A forecast must be both issued and captured before the observed drift. Its own archived grid is used. Later corrections/analyses cannot replace earlier inputs.
 
 Use `python -m currentmodel.tuning.worker --capture-current VENUE` on a private runner to import still-indexed files. This does not backdate capture or recover missing originals. Existing historical measurements cannot be used for honest prospective validation with forecasts captured only today. Keep synthetic tests and implementation public; archive contents, credentials and experiment outputs private. Training history may be configured up to 730 days; storage retention is independent and currently has no automatic deletion. Backend deployment and the archive-enabled flag are required before collection starts.
+
+## Environmental and phase/vector shadow research
+
+The private runner may set `CURRENT_TUNING_RESEARCH_DIR`. Admin Long Beach
+jobs then additionally compare unchanged, timing-only, vector-only and
+combined corrections for the **untuned** physics and tide providers.
+`research.py` requires the same observations for every variant, verifies
+archived bytes, requires issuance and capture before each observation, and
+loads adjacent UTC-day files when a time offset crosses midnight. Each fit
+uses earlier UTC days only, with at least three training days. Gain is
+bounded; contributor/day balance and measurement uncertainty limit influence.
+These diagnostics are not deployment artifacts and cannot be promoted.
+
+`environment.collect_long_beach` saves timestamped public NOAA responses:
+three PORTS wind stations (1/3/6-hour vector windows), two tide gauges and
+predictions (same datum), and a bounded HF-radar subset. The NDBC DAP reader
+honors packed scales, missing values, number of sites and dilution of
+precision. Historical coverage is distinguished from valid latest-hour
+coverage. Radar is an independent surface observation, not an astronomical
+tidal stream and not evidence for extrapolation through harbour walls.
+Gauge residuals are not converted directly into current velocity.
+
+`nowcast.freeze` preserves three-hour prospective wind-persistence candidates
+with fixed 2% surface-wind response plus unchanged physics, using only fresh
+station observations. These test response windows, not fitted wind gains.
+They are separate from day-ahead performance. Scoring requires the **whole**
+drift to occur after issue and before expiry and compares identical readings
+against the frozen original forecast. An optional
+`CURRENT_TUNING_FROZEN_RESIDUAL_DIR` scores an existing residual/phase
+experiment without modifying it. Research can run locally without backend
+schema changes; its result is attached to the private worker result, with a
+private metrics copy for review. No native map is changed by these modules.
+
+External-source failures are recorded, not interpreted as calm water. No
+research diagnostic bypasses the existing prospective promotion gates.

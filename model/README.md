@@ -368,15 +368,14 @@ end to end for both days, 26 minutes on four cores):
 
 The weather model's water level is the best of any venue so far (no timing
 error, 4 to 5 cm rms against both gauges). The currents are the honest
-limit: **the tide moves San Pedro Bay at only 0.03 to 0.07 kn**, NOAA's own
+limit: **this model predicts only 0.03 to 0.07 kn of tidal current in San Pedro Bay**, NOAA's own
 prediction at Queens Gate never passes 0.2 kn, and the depth source and the
 walls change point scores by a hundredth of a knot. What GEBCO and the
 terrain tiles get wrong is the shape of the water, not its strength: they
 close Alamitos Bay and the Los Angeles outer harbour (where the gauge
 stands). The current a sailor feels here will come from the wind and the
 coastal ocean (the Southern California Eddy, eddies off Palos Verdes),
-which the `global`, `day-ahead` and `wind` maps carry and which nothing
-measured here can score yet: **no current meter publishes in the venue**
+which the `global`, `day-ahead` and `wind` maps carry and which the initial build did not validate against local drift measurements: **no current meter publishes in the venue**
 (the LA/LB PORTS current meters are not public; the nearest buoy with
 currents is Topanga, 50 km away). The SCCOOS HF radar surface currents (2 km
 grid, hourly) cover the whole bay and would be the right check; their

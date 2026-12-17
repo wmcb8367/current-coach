@@ -1,0 +1,32 @@
+name: Current research reproducibility
+on:
+  pull_request:
+    paths: ['model/**', 'research/**', '.github/workflows/current-research.yml']
+  push:
+    branches: [main]
+    paths: ['model/**', 'research/**', '.github/workflows/current-research.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e 'model[dev]' 'tifffile>=2024.1'
+      - run: python -m pytest model/tests -q
+      - name: Validate public research registries
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          for path,key in [('research/experiments/registry.json','experiments'),('research/sources/catalog.json','sources')]:
+              rows=json.loads(pathlib.Path(path).read_text())[key]
+              assert len(rows)==len({r['id'] for r in rows})
+              assert all(r.get('status') for r in rows)
+          assert pathlib.Path('research/paper/manuscript.md').exists()
+          PY
+# No private inputs, credentials, observation artifacts, or scheduled model publishing.

@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "status": "synthetic-mechanism-test-not-venue-validation",
+  "runs": [
+    {
+      "dxMeters": 200,
+      "nominalGapMeters": 400,
+      "wetGapCells": 2,
+      "externalCurrent": null,
+      "manning": 0.025,
+      "hours": 30,
+      "gateRMSKnots": 0.0026493990446292094,
+      "levelRMSMeters": 0.3512628919306137,
+      "elapsedSeconds": 1.215595999994548
+    },
+    {
+      "dxMeters": 100,
+      "nominalGapMeters": 400,
+      "wetGapCells": 3,
+      "externalCurrent": null,
+      "manning": 0.025,
+      "hours": 30,
+      "gateRMSKnots": 0.0018173237904022344,
+      "levelRMSMeters": 0.35135342712275236,
+      "elapsedSeconds": 3.763339917000849
+    },
+    {
+      "dxMeters": 50,
+      "nominalGapMeters": 400,
+      "wetGapCells": 7,
+      "externalCurrent": null,
+      "manning": 0.025,
+      "hours": 30,
+      "gateRMSKnots": 0.0012997876576070627,
+      "levelRMSMeters": 0.35127970828542965,
+      "elapsedSeconds": 18.502766249999695
+    },
+    {
+      "dxMeters": 100,
+      "nominalGapMeters": 400,
+      "wetGapCells": 3,
+      "externalCurrent": 0.0,
+      "manning": 0.025,
+      "hours": 30,
+      "gateRMSKnots": 0.0023070275176620835,
+      "levelRMSMeters": 0.35126875396964663,
+      "elapsedSeconds": 3.948926708995714
+    },
+    {
+      "dxMeters": 100,
+      "nominalGapMeters": 400,
+      "wetGapCells": 3,
+      "externalCurrent": 0.1,
+      "manning": 0.025,
+      "hours": 30,
+      "gateRMSKnots": 0.9711370014722411,
+      "levelRMSMeters": 0.3512382214271488,
+      "elapsedSeconds": 3.9653111249936046
+    },
+    {
+      "dxMeters": 100,
+      "nominalGapMeters": 400,
+      "wetGapCells": 3,
+      "externalCurrent": null,
+      "manning": 0.015,
+      "hours": 30,
+      "gateRMSKnots": 0.001823723302897701,
+      "levelRMSMeters": 0.351360989725972,
+      "elapsedSeconds": 3.8321680840017507
+    },
+    {
+      "dxMeters": 100,
+      "nominalGapMeters": 400,
+      "wetGapCells": 3,
+      "externalCurrent": null,
+      "manning": 0.04,
+      "hours": 30,
+      "gateRMSKnots": 0.0018096117663863552,
+      "levelRMSMeters": 0.3513395293883604,
+      "elapsedSeconds": 3.831937457995082
+    },
+    {
+      "dxMeters": 100,
+      "nominalGapMeters": 200,
+      "wetGapCells": 1,
+      "externalCurrent": null,
+      "manning": 0.025,
+      "hours": 30,
+      "gateRMSKnots": 0.0016528715420712637,
+      "levelRMSMeters": 0.3513394226549773,
+      "elapsedSeconds": 3.8316669580017333
+    },
+    {
+      "dxMeters": 100,
+      "nominalGapMeters": 800,
+      "wetGapCells": 7,
+      "externalCurrent": null,
+      "manning": 0.025,
+      "hours": 30,
+      "gateRMSKnots": 0.0025405852266052803,
+      "levelRMSMeters": 0.3513585230438589,
+      "elapsedSeconds": 3.8283699580060784
+    }
+  ]
+}

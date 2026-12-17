@@ -104,8 +104,10 @@ reopened so no water is cut off from the sea. At 100 m Angels Gate is about
   at Queens Gate (`lb0101`, 10.7 m deep), which predicts only weak ebbs, 0.1
   to 0.2 kn. The nearest current-reporting buoy is Topanga (46268), 50 km
   away. The best measured currents for this water are the SCCOOS HF radar
-  surface currents (2 km grid), whose servers are not on this project's
-  allowed hosts.
+  surface currents (2 km grid), whose older servers were unavailable in the original build environment.
+  The NOAA NDBC successor endpoint is now supported by `hfradar.py`; check
+  actual quality-filtered coverage and timestamps rather than assuming the
+  entire bay is observed.
 
 ## Results
 
