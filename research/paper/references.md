@@ -62,3 +62,13 @@ literature review or an assertion that every finding transfers to these venues.
   and Oceanic Technology*, 26, 1144–1156.
   https://doi.org/10.1175/2008JTECHO618.1
   Relevance: observation-object windage; coefficients are not imported untested.
+
+## Independent tidal-atlas benchmarks
+
+- OSU TPXO10-atlas: https://www.tpxo.net/global/tpxo10-atlas ; registration:
+  https://www.tpxo.net/tpxo-products-and-registration . Official pages inspected;
+  harmonic elevation/transports, 1/30-degree coastal patches, access not obtained.
+- AVISO FES release and access distinctions:
+  https://www.aviso.altimetry.fr/en/data/products/auxiliary-products/global-tide-fes/release-fes22.html .
+  Official page inspected; FES2014 current licensing differs from FES2022 currents.
+  Data access and version-specific conditions remain to be verified.

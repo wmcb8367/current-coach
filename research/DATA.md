@@ -58,3 +58,19 @@ Report fetch failure separately from no valid measurements. Follow source
 rate limits and licenses; no new paid data or outreach is assumed. Public-domain
 source data do not make user tracks public. A final paper needs a data-availability
 statement and release-reviewed artifacts, not merely a link to a private ledger.
+
+## Independent harmonic tide boundary comparison
+
+Prioritize FES2014 currents and TPXO harmonic transports as independent P02/P04
+comparison arms against the present moving-mean approximation. Their coarse
+coastal grids are boundary priors/benchmarks, not a replacement for resolving
+harbor geometry or independent validation. Preserve constituent phase, epoch,
+nodal correction, depth and transport/velocity units; never divide transport by
+an unrelated depth grid without an explicit conservation treatment.
+
+AVISO's official FES2022 release page states that FES2014 currents are delivered
+under the standard licence for any purpose; registration and applicable licence
+terms still need verification before download/use. The same page treats FES2022
+currents differently and must not be read as an unrestricted current-data feed.
+TPXO's academic/non-commercial registration is not permission for commercial-app
+use. No account registration, licence acceptance, purchase or outreach was made.

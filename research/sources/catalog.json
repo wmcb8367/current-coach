@@ -180,6 +180,30 @@
       "caveat": "Surface temperature alone does not identify density-gradient current",
       "verifiedOn": "2026-12-16",
       "capturePolicy": "Record raw hash and receipt; never label historical data prospective"
+    },
+    {
+      "id": "fes-tidal-currents",
+      "variable": "Harmonic tidal east/north currents and elevation",
+      "url": "https://www.aviso.altimetry.fr/en/data/products/auxiliary-products/global-tide-fes/release-fes22.html",
+      "coverage": "Global/coastal atlas; not harbor-scale truth",
+      "status": "official product/access documentation verified; not downloaded or integrated",
+      "product": "FES2014 current constituents as independent boundary arm; FES2022 heights separate",
+      "requiredMetadata": "Version-specific license, constituent conventions, epoch/nodal corrections, velocity units, grid/depth and masking",
+      "caveat": "Official release page permits FES2014 currents under standard license; registration and applicable copy terms must be verified. Do not assume FES2022 currents are openly downloadable or commercial-use equivalent. Prefer official prediction algorithm.",
+      "verifiedOn": "2026-12-16",
+      "capturePolicy": "Record licensed version, file hashes and algorithm; no redistribution assumption"
+    },
+    {
+      "id": "tpxo-tidal-transports",
+      "variable": "Harmonic sea level and tidal transport/current",
+      "url": "https://www.tpxo.net/global/tpxo10-atlas",
+      "coverage": "1/30-degree coastal patches; local entrance geometry unresolved",
+      "status": "official model/registration documentation verified; access not obtained",
+      "product": "TPXO10-atlas-v2 harmonic constituents",
+      "requiredMetadata": "Registration/use rights, constituent phase conventions, C-grid depths, transport versus velocity units",
+      "caveat": "Non-commercial research registration does not authorize a commercial app. Check actual file units/scaling; transports require consistent depth conversion. Do not mix atlas bathymetry with local depth silently.",
+      "verifiedOn": "2026-12-16",
+      "capturePolicy": "Record version, terms, source hashes and original constituent metadata"
     }
   ]
 }
