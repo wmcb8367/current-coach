@@ -1,6 +1,6 @@
 """Private worker: fetch a scoped snapshot, replay forecasts, report a candidate.
 
-Run every 15 minutes from a PRIVATE runner. No credentials or raw data in CLI
+Run from the configured daily PRIVATE runner. No credentials or raw data in CLI
 arguments, logs, public Actions artifacts, or the public source repository.
 """
 from __future__ import annotations
@@ -120,6 +120,8 @@ def run_job(job,api):
         comparison=result['incumbentComparison']
         if len(pairs)<c.min_test_days or comparison['candidateKnots']>comparison['incumbentKnots']:
             result['eligibleForReview']=False;result['reasons'].append('incumbent-not-beaten-on-matched-days')
+    if c.history_days>=365:
+        result['eligibleForReview']=False;result['reasons'].append('research-long-horizon-shadow-only')
     created=datetime.fromisoformat(job['experimentCreatedAt'].replace('Z','+00:00')).timestamp()
     prospective=[d for d in result['days'] if d['day']*86400>created]
     result['prospectiveDays']=len(prospective)
@@ -127,6 +129,15 @@ def run_job(job,api):
         result['eligibleForReview']=False;result['reasons'].append('awaiting-prospective-shadow-days')
     elif np.mean([d['candidateKnots'] for d in prospective])>np.mean([d['baselineKnots'] for d in prospective])*(1-c.min_improvement):
         result['eligibleForReview']=False;result['reasons'].append('no-prospective-improvement')
+    from ..research.protocol import VENUE_ZONES, local_day
+    zone=VENUE_ZONES.get(job['venue'])
+    if zone:
+        local_to_utc={}
+        for r in rows:local_to_utc.setdefault(local_day(r.time,zone),set()).add(r.day)
+        split=sum(len(v)>1 for v in local_to_utc.values())
+        result['independenceAudit']={'timeZone':zone,'localDays':len(local_to_utc),'splitLocalDays':split,'strictPreviousEveningValidated':False}
+        if split:
+            result['eligibleForReview']=False;result['reasons'].append('utc-fold-splits-local-outing-requires-local-day-evaluation')
     total=len(job['measurements']);coverage={'input':total,'usable':len(rows),'skipped':skipped,'fraction':len(rows)/total if total else 0}
     result.update({'coverage':coverage,'experimentHash':job['configHash'],'datasetHash':job['dataHash'],'forecasts':provenance,'workerVersion':'tuning-v1'})
     if coverage['fraction']<.8:
@@ -158,6 +169,30 @@ def main():
         if job.get('unchanged'):continue
         try:
             result=run_job(job,api)
+            research_dir=os.environ.get('CURRENT_TUNING_RESEARCH_DIR')
+            if research_dir and job['scope']=='admin':
+                # Diagnostic comparisons are never deployment artifacts. They
+                # use this job's authorized pool and preserve existing gates.
+                try:
+                    from .research import run_research
+                    from .nowcast import score
+                    result['research']=run_research(job,api)
+                    if job['venue']=='long-beach':
+                        result['research']['windNowcasts']=score(job['measurements'],research_dir)
+                    legacy=os.environ.get('CURRENT_TUNING_FROZEN_RESIDUAL_DIR')
+                    if legacy and job['venue']=='long-beach':
+                        from .nowcast import score_residual
+                        result['research']['frozenResiduals']=score_residual(job['measurements'],legacy,api=api)
+                    from pathlib import Path
+                    safe_id=''.join(c for c in job['id'] if c.isalnum() or c in '-_')
+                    Path(research_dir).mkdir(parents=True,exist_ok=True)
+                    Path(research_dir,f'evaluation-{safe_id}.json').write_text(json.dumps(result['research'],allow_nan=False))
+                except Exception as exc:
+                    result['research']={'status':'unavailable','error':type(exc).__name__}
+            ledger_root=os.environ.get('CURRENT_RESEARCH_HOME')
+            if ledger_root:
+                from ..research.ledger import record
+                record(ledger_root,job,result)
             api.request({'action':'complete','id':job['id'],'leaseToken':job['leaseToken'],'result':result})
             print(json.dumps({'run':job['id'],'scope':job['scope'],'testDays':result['testDays'],'eligibleForReview':result['eligibleForReview']}))
         except Exception as exc:

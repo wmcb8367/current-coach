@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "status": "synthetic-frequency-response-not-venue-attribution",
+  "recordHours": 72,
+  "windowHours": 24.84111111111111,
+  "runs": [
+    {
+      "signal": "M2",
+      "periodHours": 12.4206012,
+      "sections": {
+        "interior": {
+          "amplitudeRatio": 0.9838280543287603,
+          "phaseLagMinutes": -8.476849013495572e-16,
+          "fitRMSE": 4.0158615747720674e-16
+        },
+        "first12h": {
+          "amplitudeRatio": 0.9877450516381887,
+          "phaseLagMinutes": -13.121349677707574,
+          "fitRMSE": 0.005999205376165788
+        },
+        "last12h": {
+          "amplitudeRatio": 0.9798773151130908,
+          "phaseLagMinutes": 12.208793981999424,
+          "fitRMSE": 0.0032790078928480355
+        }
+      }
+    },
+    {
+      "signal": "S2",
+      "periodHours": 12,
+      "sections": {
+        "interior": {
+          "amplitudeRatio": 0.951339194303705,
+          "phaseLagMinutes": -6.644393287329744e-16,
+          "fitRMSE": 3.444991231991643e-16
+        },
+        "first12h": {
+          "amplitudeRatio": 0.9662023851069116,
+          "phaseLagMinutes": -12.199126107001938,
+          "fitRMSE": 0.008593343731411336
+        },
+        "last12h": {
+          "amplitudeRatio": 0.9662023841240016,
+          "phaseLagMinutes": 12.19912611945911,
+          "fitRMSE": 0.008593343797652267
+        }
+      }
+    },
+    {
+      "signal": "K1",
+      "periodHours": 23.934472,
+      "sections": {
+        "interior": {
+          "amplitudeRatio": 1.0518509049002251,
+          "phaseLagMinutes": 5.249804453046202e-15,
+          "fitRMSE": 1.0671133483861044e-16
+        },
+        "first12h": {
+          "amplitudeRatio": 1.0717403840081665,
+          "phaseLagMinutes": 39.861252519599695,
+          "fitRMSE": 0.00794047295508611
+        },
+        "last12h": {
+          "amplitudeRatio": 1.0685862608280243,
+          "phaseLagMinutes": -40.84808870252112,
+          "fitRMSE": 0.008555646066960316
+        }
+      }
+    },
+    {
+      "signal": "O1",
+      "periodHours": 25.819342,
+      "sections": {
+        "interior": {
+          "amplitudeRatio": 0.977466357708005,
+          "phaseLagMinutes": -3.0345008423853425e-14,
+          "fitRMSE": 1.2940578402144244e-16
+        },
+        "first12h": {
+          "amplitudeRatio": 1.0341404785114623,
+          "phaseLagMinutes": 54.66842932066836,
+          "fitRMSE": 0.008749438072674394
+        },
+        "last12h": {
+          "amplitudeRatio": 1.1467177028936495,
+          "phaseLagMinutes": -56.577769298070194,
+          "fitRMSE": 0.007068713315737878
+        }
+      }
+    },
+    {
+      "signal": "weather-48h",
+      "periodHours": 48,
+      "sections": {
+        "interior": {
+          "amplitudeRatio": 0.39689307453545,
+          "phaseLagMinutes": -3.082487144551652e-14,
+          "fitRMSE": 1.693588544073669e-16
+        },
+        "first12h": {
+          "amplitudeRatio": 0.832108086804848,
+          "phaseLagMinutes": 206.94133591950637,
+          "fitRMSE": 0.0027236433451459366
+        },
+        "last12h": {
+          "amplitudeRatio": 0.8321080814488188,
+          "phaseLagMinutes": -206.94133431408306,
+          "fitRMSE": 0.0027236427194106227
+        }
+      }
+    },
+    {
+      "signal": "weather-96h",
+      "periodHours": 96,
+      "sections": {
+        "interior": {
+          "amplitudeRatio": 0.10996421125623262,
+          "phaseLagMinutes": 1.4419918158527365e-13,
+          "fitRMSE": 9.305893463174273e-17
+        },
+        "first12h": {
+          "amplitudeRatio": 0.7256915392741445,
+          "phaseLagMinutes": 319.12831447927135,
+          "fitRMSE": 0.00023592085413463626
+        },
+        "last12h": {
+          "amplitudeRatio": 0.6040638800327005,
+          "phaseLagMinutes": -168.93843144530584,
+          "fitRMSE": 0.00031273131872385694
+        }
+      }
+    }
+  ]
+}

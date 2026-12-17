@@ -155,6 +155,7 @@ def simulate(
     spinup_s: float = 12 * 3600.0,
     progress: Callable[[float], None] | None = None,
     boundary_flow: Callable[[np.ndarray, np.ndarray], Callable[[float], tuple[np.ndarray, np.ndarray]]] | None = None,
+    diagnostic_dir: str | Path | None = None,
     **solver_options,
 ) -> GriddedField:
     """Run the physics model from ``start`` to ``end`` and keep the currents.
@@ -180,6 +181,22 @@ def simulate(
         solver.set_wind(wind)
     for lat, lon, discharge in rivers:
         solver.add_river(lat, lon, discharge)
+    if diagnostic_dir is not None:
+        import json
+        folder=Path(diagnostic_dir);folder.mkdir(parents=True,exist_ok=True)
+        bt=np.arange(start-spinup_s,end+sample_s/2,sample_s)
+        la,lo=solver.boundary_latlon()
+        level=solver._boundary
+        flow=solver._boundary_flow
+        heights=np.array([np.broadcast_to(level(t),la.shape) for t in bt]) if level else np.zeros((len(bt),len(la)))
+        uv=np.array([[np.broadcast_to(x,la.shape) for x in flow(t)] for t in bt]) if flow else np.zeros((len(bt),2,len(la)))
+        winds=np.array([wind(t) for t in bt]) if wind else np.zeros((len(bt),2))
+        np.savez_compressed(folder/'forcing.npz',times=bt,latitude=la,longitude=lo,
+                            level=heights,east=uv[:,0],north=uv[:,1],wind=winds,
+                            depth=grid.depth,lat0=grid.lat0,lon0=grid.lon0,x0=grid.x0,y0=grid.y0,dx=grid.dx)
+        (folder/'solver.json').write_text(json.dumps({'start':start,'end':end,'spinupSeconds':spinup_s,
+            'sampleSeconds':sample_s,'dt':solver.dt,'boundaryFlowEnabled':flow is not None,
+            'windEnabled':wind is not None,'solverOptions':solver_options,'forcingSampling':'diagnostic samples; not exact callable serialization'},indent=2))
     solver.start(start - spinup_s, ramp_s=0.5 * spinup_s)
     solver.run(start)
 
@@ -196,7 +213,9 @@ def simulate(
         etas.append(np.where(grid.wet, solver.eta, np.nan).astype("f4"))
         if progress is not None:
             progress(k / max(steps, 1))
-    return GriddedField(grid, np.array(times), np.array(us), np.array(vs), np.array(etas))
+    result=GriddedField(grid, np.array(times), np.array(us), np.array(vs), np.array(etas))
+    if diagnostic_dir is not None:result.save(Path(diagnostic_dir)/'raw-field.npz')
+    return result
 
 
 def edge_flow(
